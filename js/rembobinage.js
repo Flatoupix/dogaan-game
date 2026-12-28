@@ -38,7 +38,7 @@ const Rew = {
   slide(k) { // entre deux images, tout recule selon sa vitesse : le retour reste fluide même lent
     const d = k - this.off; this.off = k; headAcc -= curve(G.s) * G.v * d; G.s -= G.v * d; G.x -= G.vx * d; for (const c of [...G.cars, ...G.bits]) c.s -= c.v * d;
   },
-  put(p, t) { G = { ...p.run, fx: [], bits: p.bits || [], rings: [], t, rec: G.rec, lastTick: G.lastTick }; headAcc = p.head; this.due -= this.d; this.d = p.d; },
+  put(p, t) { G = { ...p.run, fx: [], bits: p.bits || [], rings: [], t, rec: G.rec, lastTick: G.lastTick, cine: G.cine }; headAcc = p.head; this.due -= this.d; this.d = p.d; },
   impact() { Snd.hush(false); Snd.play('crash'); trauma = Math.max(trauma, .8); kickCam(0, -5); sqv -= 4; buzz([60, 40, 80]); this.d += this.acc; this.due = 0; }, // le choc se ressent une seconde fois, à l'envers
   play(raw) {
     this.slide(0); if ((this.snd += raw) > 1.15) { this.snd = 0; Snd.play('rewind'); }

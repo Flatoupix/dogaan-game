@@ -18,11 +18,13 @@ function mountGamedaveSplash(doc, { reduceMotion, after, cancelAfter, nextFrame 
     screen.removeEventListener('transitionend', onFade);
     screen.hidden = true;
     for (const [el, old] of inertBefore) el.inert = old;
-    if (typeof window !== 'undefined' && window.DogaanTitle) window.DogaanTitle.show();
+    if (typeof window !== 'undefined' && window.DogaanTrailer) window.DogaanTrailer.show();
+    else if (typeof window !== 'undefined' && window.DogaanTitle) window.DogaanTitle.show();
     else if (doc.body.dataset.mode === 'menu') doc.getElementById('play')?.focus({preventScroll:true});
   }
   function dismiss() {
     if (state !== 'visible') return;
+    if (typeof window !== 'undefined') window.DogaanTrailer?.cover();
     if (timer !== null) cancelAfter(timer);
     if (reduceMotion()) { finish(); return; }
     state = 'fading';

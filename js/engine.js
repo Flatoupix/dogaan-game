@@ -134,6 +134,8 @@ void main(){
         if(y<.32 || (z>2.17 && (abs(y-.51)<.009 || abs(y-.782)<.009))) paint=ink;
       } else paint=ink;
     }
+    // Fureur ou DOGAAN (couleur d'instance rouge) : carrosserie orange, bandes noires ; feux et jantes gardent leur couleur
+    if(vI.g<.5 && vK.z>1.5 && vK.z<7.5) paint=paint==paper?accent:ink;
   } else if(uInk>.65) paint=accent;
   else if(uInk>.55) paint=uInk<.595 && vK.y<.5?ink:e>.2?accent:paper;
   else if(uInk>.53) paint=dot(normalize(vSn),vec3(-.6,.7,.4))>-.25?paper:ink;
@@ -422,7 +424,7 @@ function mangaLimb(g,pts,c,o={},n=10,steps=7){
 // Moto carénée et pilote couché dessus ; sans v, version allégée de la circulation
 const RIDER=[1.13,.55]; // hanche du pilote (y, z), pivot du buste pendant un wheelie ; un rayon négatif dans aWheel marque le pilote
 function mangaMoto(v){
-  const hero=!!v, g=new Geo(), paint=hero?{k:2}:inkPaint, n=hero?18:9, m=hero?12:7, l=hero?12:7, a=hero?8:4, fox=hero&&v.id==='kit';
+  const hero=!!v, g=new Geo(), paint=hero?{k:2}:inkPaint, stripe={e:1,k:6}, n=hero?18:9, m=hero?12:7, l=hero?12:7, a=hero?8:4, fox=hero&&v.id==='kit';
   for(const s of hero?[-1,1]:[1]){ mangaWheel(g,s*.001,.42,1,.42,.3,hero); mangaWheel(g,s*.001,.42,-1.05,.42,.2,hero); }
   const hull=(prof,z0,z1,c,o,pw=.8)=>{
     const C=new THREE.CatmullRomCurve3(prof.map(q=>new THREE.Vector3(...q)),false,'catmullrom');
@@ -438,7 +440,7 @@ function mangaMoto(v){
     mangaLimb(g,[[s*.17,.3,.2,.06],[s*.24,.42,.8,.08],[s*.22,.6,1.36,.095]],hero?inkWhite:inkDark,hero?paint:{},l);
     if(hero){
       mangaOval(g,s*.22,.605,1.35,.06,.06,.05,inkDark,{},12,1);
-      mangaOval(g,s*.262,.64,-.42,.022,.05,.5,R_,{e:1},10,.9);
+      mangaOval(g,s*.262,.64,-.42,.022,.05,.5,R_,stripe,10,.9);
       mangaOval(g,s*.4,1.2,-.84,.07,.05,.06,inkWhite,paint);
     }
     // jambe repliée, botte, bras, gant
@@ -455,8 +457,8 @@ function mangaMoto(v){
   mangaOval(g,0,1.67,-.38,.17,.19,.225,inkWhite,paint,n,.9);
   mangaOval(g,0,1.66,-.5,.15,.075,.125,inkDark,{},n);
   if(hero){
-    for(const s of [-1,1]) mangaLimb(g,[[s*.075,1.27,.62,.034,.02],[s*.075,1.445,.4,.038,.02],[s*.075,1.575,.15,.04,.02],[s*.065,1.625,-.1,.036,.02],[s*.06,1.6,-.24,.03,.02]],R_,{e:1},8,12);
-    mangaOval(g,0,1.72,-.34,.035,.152,.215,R_,{e:1},12,.9);
+    for(const s of [-1,1]) mangaLimb(g,[[s*.075,1.27,.62,.034,.02],[s*.075,1.445,.4,.038,.02],[s*.075,1.575,.15,.04,.02],[s*.065,1.625,-.1,.036,.02],[s*.06,1.6,-.24,.03,.02]],R_,stripe,8,12);
+    mangaOval(g,0,1.72,-.34,.035,.152,.215,R_,stripe,12,.9);
   }
   if(fox) for(const s of [-1,1]) mangaLimb(g,[[s*.1,1.78,-.34,.075,.05],[s*.135,1.9,-.33,.045,.035],[s*.155,2,-.32,.012]],inkWhite,paint,8,4); // Kitsune : le renard
   if(hero) g.tagWheel(torso,...RIDER,-1);
@@ -692,15 +694,15 @@ function translateBanners() {
 function buildBanners() { for (const q of [-1, 1]) { portals[q] = portal(); signs[q] = plate(10.4, 2.9, null); } recordLine = plate(19, 2.4, bannerTex(tr('TON RECORD'), '#ffffff', 'rgba(255,61,172,.6)')); }
 
 // ---------------------------------------------------------------- Post-traitement
-// dg, dgT, at, rad : pouvoir DOGAAN (force, temps depuis le déclenchement, centre, rayon) ; spd : traits de vitesse ; calm : effets réduits
-const GFX = { dg: 0, dgT: 9, at: new THREE.Vector3(), rad: 1, spd: 0, calm: false, r: null, q: 1, dpr: 1, w: 0, h: 0 };
+// dg, dgT, at, rad : pouvoir DOGAAN (force, temps depuis le déclenchement, centre, rayon) ; spd, spd2 : traits de vitesse, premier et second palier ; calm : effets réduits
+const GFX = { dg: 0, dgT: 9, at: new THREE.Vector3(), rad: 1, spd: 0, spd2: 0, calm: false, r: null, q: 1, dpr: 1, w: 0, h: 0 };
 const VS = `varying vec2 v; void main(){ v=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }`;
 const mk = (u, f) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: f, depthTest: false, depthWrite: false });
 const fsScene = new THREE.Scene(), fsCam = new THREE.Camera(), fsMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); fsMesh.frustumCulled = false; fsScene.add(fsMesh);
 const RT = {};
 // inkM : contours tirés de la profondeur, traits de vitesse, pouvoir DOGAAN. softM : lissage et couleurs finales.
-const inkM = mk({ t: { value: null }, dp: { value: null }, px: { value: new THREE.Vector2() }, lw: { value: 1 }, asp: { value: 1 }, spd: { value: 0 }, dg: { value: new THREE.Vector4() }, dt: { value: new THREE.Vector2(9, 1) }, uT: U.uT }, `
-varying vec2 v; uniform sampler2D t,dp; uniform vec2 px,dt; uniform float lw,uT,asp,spd; uniform vec4 dg;
+const inkM = mk({ t: { value: null }, dp: { value: null }, px: { value: new THREE.Vector2() }, lw: { value: 1 }, asp: { value: 1 }, spd: { value: 0 }, spd2: { value: 0 }, hor: U.uHor, dg: { value: new THREE.Vector4() }, dt: { value: new THREE.Vector2(9, 1) }, uT: U.uT }, `
+varying vec2 v; uniform sampler2D t,dp; uniform vec2 px,dt,hor; uniform float lw,uT,asp,spd,spd2; uniform vec4 dg;
 float k(vec2 u){ return 1.-texture2D(dp,u).r; } float h1(float n){ return fract(sin(n*91.17)*4758.5453); }
 void main(){ vec2 V=v;
   // DOGAAN : dg = centre de l'aura à l'écran, rayon (en hauteurs d'écran), force ; dt = temps depuis le déclenchement, 0 si effets réduits
@@ -730,6 +732,12 @@ void main(){ vec2 V=v;
     float taper=1.-margin/(.035+.08*seed);
     if(abs(fract(band)-.5)<taper*px.y*22.*spd)
       col=vec3(1.-step(.4,col.g));
+  }
+  // Second palier : lignes de concentration vers le point de fuite, autour du ciel ; la chaussée et la voiture, en bas, restent dégagées
+  if(spd2>0. && v.y>.36){
+    vec2 q=(v-.5-clamp(hor*.5,-.12,.12))*vec2(asp,1.); float n=(atan(q.y,q.x)*.15915+.5)*84.,s=h1(floor(n)+floor(uT*14.)*11.),f=abs(fract(n)-.5);
+    float w=min((max(abs(v.x-.5),abs(v.y-.5))*2.-1.+(.1+.34*s)*spd2)*1.5*smoothstep(.36,.5,v.y),.34);
+    if(s>.3 && f<w) col=s>.88?vec3(1.,0.,0.):vec3(1.-step(f,w*.6));
   }
   if(dg.w>.01){
     float beat=floor(uT*12.),red=step(.4,col.r-col.g),aa=px.y*1.5;
@@ -777,7 +785,7 @@ function render() {
   const d = camera.getWorldDirection(_d), h = Math.hypot(d.x, d.z); if (-d.z < .35 * h) { _v.set(camera.position.x + d.x / h * 1e3, camera.position.y, camera.position.z + d.z / h * 1e3).project(camera); _v.x = -Math.sign(d.x) * 2.68 / (tn * camera.aspect); } // vue de côté : la route fuit hors champ, l'horizon se prend droit devant
   U.uHor.value.set(_v.x, _v.y); U.uAsp.value.set(tn * camera.aspect, tn);
   const f = inkM.uniforms, o = _a.copy(GFX.at).project(camera); GFX.r.setRenderTarget(RT.main); GFX.r.render(scene, camera);
-  f.dg.value.set(o.x * .5 + .5, o.y * .5 + .5, GFX.rad / (2 * tn * camera.position.distanceTo(GFX.at)), GFX.dg); f.dt.value.set(GFX.dgT, GFX.calm ? 0 : 1); f.spd.value = GFX.spd;
+  f.dg.value.set(o.x * .5 + .5, o.y * .5 + .5, GFX.rad / (2 * tn * camera.position.distanceTo(GFX.at)), GFX.dg); f.dt.value.set(GFX.dgT, GFX.calm ? 0 : 1); f.spd.value = GFX.spd; f.spd2.value = GFX.spd2;
   f.t.value = RT.main.texture; f.dp.value = RT.main.depthTexture; f.px.value.set(1 / GFX.w, 1 / GFX.h); f.lw.value = Math.max(1.25, GFX.dpr * Math.max(1, innerHeight / 844)); f.asp.value = camera.aspect; pass(inkM, RT.ink);
   softM.uniforms.t.value = RT.ink.texture; softM.uniforms.px.value.set(1 / GFX.w, 1 / GFX.h); pass(softM, null);
 }

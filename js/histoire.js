@@ -91,15 +91,17 @@ const Story = {
     if (h.ta !== a) { h.ta = a; h.t = []; } Snd.play('beep'); $('vig').style.setProperty('--b', [22, 11, 4, 0][a] + 'px');
     const cry = due ? '' : this.draw1(TOKI[a], h.t); if (cry) this.log.push({ t: cry, toki: true, face: this.face(true) });
     this.show({ src: WAKE, cls: 'wake', text: cry, ms: due ? VIG.blink : 0, end: !due }, async () => { // une vignette nouvelle suit le réveil ; pas encore chargée, elle attendra la prochaine défaite
-      if (!due || !await ok || mode !== 'over' || g !== G || h.v !== n - 1) return focus(); h.v = n; save(); this.show({ src, end: true, alt: tr('Vignette {n}', { n }) }, focus);
+      if (!due || !await ok || mode !== 'over' || g !== G || h.v !== n - 1) return focus(); h.v = n; h.nw.push(n); save(); this.show({ src, end: true, cls: 'new', alt: tr('Vignette {n}', { n }) }, focus);
     });
   },
   clock() { const h = this.h(), m = h.end ? 8 + h.n : 7; return this.time((20 + Math.floor(m / 60)) % 24, m % 60); },
   time(h, m) { return h + (Language.english ? ':' : ' h ') + String(m).padStart(2, '0'); },
 
   // ---- Planches du garage : quatre pages de quatre cases, vides tant qu'elles manquent
+  mark() { const n = this.h().nw.length > 0, b = $('pagesBtn'); b.classList.toggle('new', n); if (n) b.setAttribute('aria-label', tr('Planches') + ', ' + tr('Nouvelle planche')); else b.removeAttribute('aria-label'); },
+  seen(n) { const h = this.h(); if (!h.nw.includes(n)) return; h.nw = h.nw.filter(x => x !== n); save(); this.mark(); },
   pages(end = S.story.h.end) {
-    const h = this.h(); $('plates').innerHTML = [0, 4, 8, 12].map(k => `<div>${[1, 2, 3, 4].map(i => { const n = k + i, on = n <= h.v || S.story.h.end; return on ? `<button data-n="${n}" aria-label="${tr('Vignette {n}', { n })}"><img src="${this.src(n, end)}" alt="" loading="lazy" draggable="false"></button>` : '<i></i>'; }).join('')}</div>`).join('');
+    const h = this.h(); $('pagesN').textContent = tr('Planches : {n} / {t}', { n: h.end ? CASES.length : h.v, t: CASES.length }); $('plates').innerHTML = [0, 4, 8, 12].map(k => `<div>${[1, 2, 3, 4].map(i => { const n = k + i, on = n <= h.v || S.story.h.end; const nw = h.nw.includes(n); return on ? `<button data-n="${n}"${nw ? ' class="new"' : ''} aria-label="${tr('Vignette {n}', { n })}${nw ? ', ' + tr('Nouvelle planche') : ''}">${nw ? `<b>${tr('Nouveau')}</b>` : ''}<img src="${this.src(n, end)}" alt="" loading="lazy" draggable="false"></button>` : '<i></i>'; }).join('')}</div>`).join('');
     for (const img of $('plates').querySelectorAll('img')) letterPanel(img, img.src);
   },
   open() { this.pages(); $('pages').hidden = false; $('menu').inert = true; $('pages').scrollTop = 0; $('pagesOk').textContent = tr('Retour'); $('pagesOk').hidden = false; $('pagesOk').focus({ preventScroll: true }); },
@@ -163,7 +165,7 @@ const Story = {
     else if (c.st === 'brake') { // la distance restante est toujours parcourue en entier : la voiture s'arrête juste devant elle
       if (at(.75)) this.unblack(); const f = Math.min(1, c.t / c.T); g.s = c.s1 + c.D * ((c.p + 1) * f - Math.pow(f, c.p + 1)) / c.p; g.v = c.v1 * (1 - Math.pow(f, c.p)); g.skid = f < 1 ? 1.6 : 0; trauma = Math.max(trauma, .42 * (1 - f * .6)); sqv -= 26 * dt; lag = -.5 * (1 - f); c.arm += (1 - c.arm) * (1 - Math.exp(-dt * 6)); c.ax += (7.4 - c.ax) * (1 - Math.exp(-dt * 2.6));
       if (f < 1 && Math.random() < dt * 40) for (const z of [1.5, -1.5]) { const q = Math.random() < .5 ? -1 : 1; fire(g.x + q * 2.6, .4, g.s + z - 1, g.v * .9, 1 + Math.random() * .7, .7, 1, q * 2.5, 1.4); } // hors de la bande où la fumée s'efface devant la voiture
-      if ((c.b -= dt) <= 0 && f < 1) { Snd.play('beep'); c.b = .8 + f; } if (f === 1) { g.v = 0; sqv += 5; Snd.play('land'); const h = this.h(); h.end = 1; S.story.cp = Math.max(S.story.cp, GOAL); save(); this.to('stop'); }
+      if ((c.b -= dt) <= 0 && f < 1) { Snd.play('beep'); c.b = .8 + f; } if (f === 1) { g.v = 0; sqv += 5; Snd.play('land'); const h = this.h(); h.end = 1; h.nw = CASES.map((_, i) => i + 1).filter(n => n > h.v || h.nw.includes(n) || REDRAWN.includes(n)); S.story.cp = Math.max(S.story.cp, GOAL); save(); this.to('stop'); }
     } else if (c.st === 'stop') { // elle est là ; silence, la montre de Toki repart ; puis ils se parlent
       g.v = 0; if (at(.7)) this.black(this.stop(2)); if (at(3.2)) this.unblack(); if (c.t > 3.2) c.arm *= Math.exp(-dt * 3); if (at(3.5) || at(4.3) || at(5.1)) Snd.play('watch'); if (at(3.5)) c.late = 1;
       if (c.t > 3.7) { c.ax += (g.x - 1.9 - c.ax) * (1 - Math.exp(-dt * 1.7)); if (c.t > 4.3) c.az += (4.5 - c.az) * (1 - Math.exp(-dt * 1.1)); }
@@ -194,4 +196,4 @@ addEventListener('keyup', () => Story.up(), true);
 el('vig').addEventListener('pointerdown', e => { if (e.target.closest('button')) return; e.preventDefault(); Story.down(); }); el('vigAgain').addEventListener('click', () => Story.replay()); el('vigNext').addEventListener('click', () => Story.close()); for (const k of ['pointerup', 'pointercancel']) addEventListener(k, () => Story.up());
 el('frein').addEventListener('pointerdown', e => { e.preventDefault(); Story.brake(); }); el('frein').addEventListener('click', () => Story.brake());
 addEventListener('keydown', e => { if (!e.repeat && ['ArrowDown', 'KeyS', 'Enter'].includes(e.code) && typeof G === 'object' && G?.sc) Story.brake(); if (e.code === 'Escape' && !$('pages').hidden && !G.sc) Story.pagesOk(); });
-el('plates').addEventListener('click', e => { const b = e.target.closest('button'); if (b) Story.show({ src: b.lastElementChild.src, alt: b.getAttribute('aria-label') }, () => b.focus({ preventScroll: true })); });
+el('plates').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; const n = +b.dataset.n, alt = tr('Vignette {n}', { n }); Story.seen(n); b.classList.remove('new'); b.querySelector('b')?.remove(); b.setAttribute('aria-label', alt); Story.show({ src: b.lastElementChild.src, alt }, () => b.focus({ preventScroll: true })); });

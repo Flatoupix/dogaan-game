@@ -10,7 +10,7 @@ button:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
 /* Affichage de course */
 #hud{position:fixed;inset:0;pointer-events:none;padding:calc(12px + var(--sat)) calc(16px + var(--sar)) calc(16px + var(--sab)) calc(16px + var(--sal));font-style:italic;font-weight:900;text-shadow:0 2px 0 #12052ecc,0 0 14px #12052e;font-variant-numeric:tabular-nums}
 #hud,#boost,#dog,#rew,#pauseBtn{opacity:0;visibility:hidden;transition:opacity .25s}
-[data-mode=run] :is(#hud,#boost,#dog,#rew,#pauseBtn),[data-mode=count] :is(#hud,#boost,#dog,#rew),[data-mode=pause] #hud{opacity:1;visibility:visible}
+[data-mode=run] :is(#hud,#boost,#dog,#rew,#pauseBtn),[data-mode=count] :is(#hud,#boost,#dog,#rew),[data-mode=pause] #hud,[data-mode=tuto] :is(#hud,#boost,#dog,#rew){opacity:1;visibility:visible}
 .tl{position:absolute;display:grid;justify-items:start}
 #score{font-size:clamp(22px,5.6vw,34px);line-height:1.1}
 #mult{font-size:clamp(24px,7vw,42px);line-height:1;color:var(--sun);transform-origin:0 50%}
@@ -36,40 +36,22 @@ button:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
 #boost path{fill:#ffffff70}
 #boost.ready path{fill:var(--sun)}#boost.ready #gauge{stroke:var(--sun)}
 #boost.on{transform:scale(.93)}#boost.on circle:first-child{fill:#ff3dac99}
-#pops{position:absolute;left:0;right:0;top:51%}
-#pops div{position:absolute;left:50%;white-space:nowrap;font-size:clamp(20px,5.4vw,32px);animation:pop .85s cubic-bezier(.2,1.6,.4,1) both}
-@keyframes pop{0%{transform:translate(-50%,20px) scale(.4);opacity:0}22%{transform:translate(-50%,0) scale(1.12);opacity:1}70%{opacity:1}100%{transform:translate(-50%,-46px) scale(1);opacity:0}}
-#big{position:absolute;left:0;right:0;top:20%;text-align:center;font-size:clamp(38px,11vw,92px);line-height:1;padding:0 12px}
-#big.go{animation:big 1.5s cubic-bezier(.2,1.4,.4,1) both}
-#big small{display:block;font-size:.42em;color:var(--sun);margin-top:6px}
-@keyframes big{0%{transform:translateX(-30%) skewX(-24deg);opacity:0}18%{transform:none;opacity:1}75%{transform:none;opacity:1}100%{transform:translateX(24%) skewX(-18deg);opacity:0}}
 #hint{position:absolute;left:16px;right:16px;bottom:calc(17% + var(--sab));text-align:center;font-size:clamp(17px,4.6vw,24px);font-weight:700;opacity:0;transition:opacity .3s}#hint.on{opacity:1}
 
-@media(max-height:480px){#combo{top:calc(52px + var(--sat));width:160px}#banked{top:24%}}
+@media(max-height:480px){#combo{top:calc(52px + var(--sat));width:160px}}
 #tach{position:absolute;left:2px;top:-15px;width:clamp(120px,34vw,200px);height:9px;transform:skewX(-20deg);background:linear-gradient(90deg,var(--cyan),var(--pink) 65%,var(--sun)) no-repeat 0/100% 100%;-webkit-mask:linear-gradient(#000,#000) 0/var(--v,0%) 100% no-repeat,linear-gradient(#0004,#0004);mask:linear-gradient(#000,#000) 0/var(--v,0%) 100% no-repeat,linear-gradient(#0004,#0004)}
 #tach::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 5%,#12052e 5% 6.2%)}
 #kmh{transform-origin:0 100%;transition:transform .16s cubic-bezier(.2,1.8,.4,1),color .16s}.fast #kmh{transform:scale(1.22);color:var(--sun);text-shadow:0 0 18px var(--pink),0 2px 0 #12052e}.bl span{transition:transform .16s}.fast .bl span{transform:translateX(clamp(20px,5.8vw,36px))}.fast #tach{top:-24px}
 #mult{font-size:calc(clamp(24px,7vw,42px)*(1 + (var(--k,1) - 1)*.07))}
-#word{position:absolute;left:0;right:0;top:40%;text-align:center;font-size:clamp(34px,10vw,76px);line-height:1;opacity:0;color:hsl(calc(200 + var(--h)*22) 100% 72%);-webkit-text-stroke:2px #12052e;paint-order:stroke fill;text-shadow:0 0 22px hsl(calc(200 + var(--h)*22) 100% 60%)}
-#word.go{animation:word .95s cubic-bezier(.15,1.5,.4,1) both}
-@keyframes word{0%{transform:scale(2.6) rotate(-9deg);opacity:0}20%{transform:scale(1) rotate(-4deg);opacity:1}70%{transform:scale(1.04) rotate(-4deg);opacity:1}100%{transform:scale(.8) translateY(-50px) rotate(-4deg);opacity:0}}
-#big{background:linear-gradient(#fff 10%,#9cecff 42%,#5a35c8 51%,#ff5fc0 58%,#fff07a 90%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;text-shadow:none;filter:drop-shadow(0 3px 0 #12052e) drop-shadow(0 0 14px #ff3dac)}
-#big small{-webkit-text-fill-color:var(--sun)}
 
 #combo{position:absolute;left:calc(16px + var(--sal));top:calc(98px + var(--sat));width:clamp(136px,37vw,210px);opacity:0;transition:opacity .18s;transform-origin:0 30%}#combo.on{opacity:1}
 #combo span{display:block}.cr{display:flex;align-items:baseline;gap:8px;line-height:1}#pool{font-size:clamp(20px,5.4vw,30px)}
 #cnt{font-size:clamp(17px,4.6vw,23px);margin-top:3px;line-height:1.15}
 #fury{height:9px;margin-top:6px;transform:skewX(-20deg);background:repeating-linear-gradient(90deg,transparent 0 calc(100%/15 - 2px),#12052e calc(100%/15 - 2px) calc(100%/15)),linear-gradient(90deg,#ff5a2a,#fff07a) no-repeat 0/var(--f,0%) 100%,#ffffff26}#furyT{font-size:13.5px;font-weight:700;color:var(--sun);margin-top:2px}
-#banked{position:absolute;left:0;right:0;top:32%;text-align:center;font-size:clamp(34px,10.5vw,72px);line-height:1;color:var(--sun);opacity:0;-webkit-text-stroke:2px #12052e;paint-order:stroke fill;text-shadow:0 0 24px #ff9a3d}
-#banked.go{animation:bank 1.05s cubic-bezier(.2,1.3,.4,1) both}
-@keyframes bank{0%{transform:scale(.3);opacity:0}18%{transform:scale(calc(var(--z,1)*1.1));opacity:1}55%{transform:scale(var(--z,1));opacity:1}100%{transform:translate(-34vw,-26vh) scale(.35);opacity:0}}
 
 .sewer #time{color:#8dff3a;animation:none}
 
 /* Embouteillage */
-#jam{position:absolute;left:0;right:0;top:24%;text-align:center;opacity:0;transition:opacity .2s;line-height:1;color:var(--sun);-webkit-text-stroke:2px #12052e;paint-order:stroke fill;text-shadow:0 0 26px #ff5a2a}#jam.on{opacity:1}#hud:has(#jam.on) :is(#word,#pops,#big,#fork){visibility:hidden}
-#jam b{display:block;font-size:clamp(76px,25vw,170px)}#jam span{font-size:clamp(17px,4.8vw,26px)}
-@media(max-height:480px){#jam b{font-size:76px}}
 
 /* Défi du jour */
 .modes{display:grid;grid-template-columns:1fr 1fr;gap:4px}.cta.day{min-height:58px;line-height:1.15;padding:6px 14px}.cta.alt.hot{background:linear-gradient(#ffc04a,#ff6a3a)}.day b{display:block;font-size:clamp(15.5px,4.5vw,19px);font-weight:900}.day span{display:block;font-size:14.5px;font-weight:700;font-style:normal}
@@ -120,9 +102,9 @@ button:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
 #fail{position:fixed;inset:0;z-index:9;background:var(--night);padding:20vh 24px;text-align:center}
 @media(min-width:900px) and (min-height:560px){#hint{bottom:5%}#menu{grid-template-columns:1fr 400px;grid-template-rows:auto 1fr;column-gap:40px;padding:36px 48px;background:linear-gradient(90deg,transparent 45%,#12052ed9 80%)}#menu header{text-align:left}.car{grid-row:2;grid-column:1}.deck{grid-column:2;grid-row:1/3;align-self:center;gap:20px}.logo{width:min(44vw,560px);margin:0}}
 
-@media(max-height:480px){#menu{grid-template-columns:1fr 330px;grid-template-rows:auto 1fr;column-gap:16px;padding-block:10px;background:linear-gradient(90deg,transparent 35%,#12052ed9 70%)}.car{grid-row:2;grid-column:1}.deck{grid-column:2;grid-row:1/3;align-self:center;gap:7px}.logo{width:270px;margin:0}.cta{min-height:48px;font-size:22px}#missions li{font-size:13.5px;padding:2px 0 5px}.opts button{min-height:40px}#time{font-size:46px}#kmh{font-size:50px}#boost{width:104px}#hint{bottom:8%}.panel{max-width:640px;gap:6px;align-content:start}.panel h2{font-size:42px}}
+@media(max-height:480px){#menu{grid-template-columns:1fr 330px;grid-template-rows:auto 1fr;column-gap:16px;padding-block:10px;background:linear-gradient(90deg,transparent 35%,#12052ed9 70%)}.car{grid-row:2;grid-column:1}.deck{grid-column:2;grid-row:1/3;align-self:safe center;gap:7px}.logo{width:270px;margin:0}.cta{min-height:48px;font-size:22px}#missions li{font-size:13.5px;padding:2px 0 5px}.opts button{min-height:40px}#time{font-size:46px}#kmh{font-size:50px}#boost{width:104px}#hint{bottom:8%}.panel{max-width:640px;gap:6px;align-content:start}.panel h2{font-size:42px}}
 @media(max-width:360px){.cta.alt{font-size:16.5px}#ovStats dd{font-size:17px}#stats{width:112px}#stats div{grid-template-columns:50px 1fr}}
-@media(prefers-reduced-motion:reduce){.low #time{animation:none}#big.go,#pops div{animation-timing-function:ease}}
+@media(prefers-reduced-motion:reduce){.low #time{animation:none}}
 
 /* Choix du style */
 [hidden]{display:none!important}
@@ -130,11 +112,9 @@ button:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
 /* Style manga : anime automobile, ivoire et vermillon */
 body.manga{--night:#1f2433;--pink:#e84a34;--cyan:#f7f5ee;--sun:#f7f5ee}
 .manga #hud{text-shadow:none;-webkit-text-stroke:2px #231f26b0;paint-order:stroke fill;color:#f7f5ee}.manga #hud *{text-shadow:none!important}
-.manga #pops div{color:#f7f5ee!important}.manga #mult{color:#e84a34;margin-right:.15em;-webkit-text-stroke:3px #f7f5ee}
+.manga #mult{color:#e84a34;margin-right:.15em;-webkit-text-stroke:3px #f7f5ee}
 .manga #time{transform-origin:50% 100%}.manga.sewer #time,.manga .sewer #time{color:#f7f5ee}.manga .low #time,.manga #hud.low #time{color:#e84a34}
 .manga :is(#cp,#comboBar,#tach,#fury){height:4px;transform:none}.manga :is(#tach,#fury){filter:grayscale(1) brightness(1.5)}.manga #cp i{background:#f7f5ee}
-.manga #jam{top:20%}.manga #jam b{font-size:clamp(38px,11vw,60px)}.manga #jam span{font-size:14px}.manga #jam{-webkit-text-stroke:2.5px #231f26c0;color:#f7f5ee}
-.manga #big{background:none;-webkit-text-fill-color:#f7f5ee;filter:none;-webkit-text-stroke:3px #231f26c0}.manga #big small{-webkit-text-fill-color:#f7f5ee}
 .manga #fork div{background:#1f243399;border:0;border-bottom:2px solid #f7f5ee80;clip-path:none;-webkit-text-stroke:0}.manga #fork span,.manga #fork .risk span{color:#f7f5ee}.manga #fork .sel{background:#1f2433e0;border-bottom:3px solid #e84a34}
 .manga #boost circle{fill:#1f243380;stroke:#f7f5ee40;stroke-width:3}.manga #boost #gauge{fill:none;stroke-width:4;stroke:#f7f5ee}.manga #boost.on circle:first-child{fill:#e84a34d0}
 .ono{position:absolute;display:flex;align-items:center;transform:translate(-50%,-50%) rotate(var(--r));font:400 clamp(34px,min(10.5vw,11vh),88px)/.9 "Reggae One",sans-serif;-webkit-text-stroke:0;animation:ono var(--ms) cubic-bezier(.1,1.5,.4,1) both;white-space:nowrap}
@@ -152,8 +132,8 @@ body.noir{--night:#0a0a0b;--pink:#e84a34;--ink:#f8f7f3}
 .noir .logo linearGradient stop,.noir .logo [fill="#e84a34"]{stop-color:var(--ink);fill:var(--ink)}
 .noir .logo [fill="#231f26"]{fill:var(--night);stroke:var(--night)}
 .noir #pauseBtn svg{fill:var(--ink);stroke:var(--night);stroke-width:1.6;paint-order:stroke fill;filter:none}
-body.noir #hud :is(#time,#score,#kmh,#jam,#word,#banked,#big,#cpTxt,#tPlus){color:var(--ink);-webkit-text-stroke-color:var(--night);paint-order:stroke fill}
-body.noir #hud :is(#time,#score,#kmh,#jam b){-webkit-text-stroke-width:7px}
+body.noir #hud :is(#time,#score,#kmh,#cpTxt,#tPlus){color:var(--ink);-webkit-text-stroke-color:var(--night);paint-order:stroke fill}
+body.noir #hud :is(#time,#score,#kmh){-webkit-text-stroke-width:7px}
 body.noir #hud.ram :is(#kmh,.bl span){color:var(--pink)}
 body.noir #hud :is(#cp,#tach,#fury,#comboBar){background-color:#373737;box-shadow:0 0 0 1px var(--night),0 0 0 2px var(--ink)}
 body.noir #hud #mult{color:var(--pink);-webkit-text-stroke:3px var(--ink)}
@@ -188,6 +168,12 @@ body.noir #hud [data-pace=late] #cpTxt,body.noir #ovMiss .done{color:var(--pink)
 #gamedaveSplash img{display:block;width:60%;height:70%;max-width:100%;max-height:100%;object-fit:contain;pointer-events:none;user-select:none}
 #gamedaveSplash.fading{opacity:0}
 @media(prefers-reduced-motion:reduce){#gamedaveSplash{transition:none}}
+
+/* Trailer : entre GAMEDAVE et le titre, qu'il recouvre. */
+#trailer{position:fixed;inset:0;z-index:900;background:#0a0a0b}
+#trailer video{display:block;width:100%;height:100%;object-fit:contain}
+#trailerSkip{position:absolute;right:calc(8px + var(--sar));bottom:calc(8px + var(--sab));min-width:64px;min-height:48px;padding:0 14px;border:0;background:none;color:#f7f4ed;font-size:16px;font-weight:700;font-style:italic;text-shadow:0 0 4px #0a0a0b,0 0 4px #0a0a0b,0 0 8px #0a0a0b}
+#trailerSkip:focus-visible{outline:0;text-decoration:underline #e84a34 3px;text-underline-offset:6px}
 
 /* Titre : affiche autonome et opaque (soleil orange, ド et voiture de l'icône), rien du garage derrière.
    --cx/--cy : centre du soleil ; --d : son diamètre. */
@@ -241,30 +227,13 @@ body.noir #hud [data-pace=late] #cpTxt,body.noir #ovMiss .done{color:var(--pink)
 #furyEdge::after{left:auto;right:0;clip-path:polygon(50% 0,100% 0,100% 100%,0 100%)}
 .ending :is(#furyEdge,#fury){animation:rage .3s steps(1) infinite}@keyframes rage{50%{opacity:.25}}
 #combo.solo>:not(#fury,#furyT){display:none}
-.rage #furyT{font-size:clamp(28px,8vw,40px);font-weight:900;line-height:1;text-transform:uppercase;animation:relais .2s 1.4s ease-out backwards}@keyframes relais{0%{opacity:0;transform:scale(1.5)}} /* prend le relais du grand « Fureur ! » */
+.rage #furyT{font-size:clamp(28px,8vw,40px);font-weight:900;line-height:1;text-transform:uppercase;animation:relais .2s 1.4s ease-out backwards}@keyframes relais{0%{opacity:0;transform:scale(1.5)}} /* prend le relais du message « Fureur ! » */
 
-/* Messages de course : le lettrage du chrono, blanc cerné d'encre épaisse, orange pour ce qu'on perd.
-   Tout tient dans le ciel, au-dessus de l'horizon : grand titre, palier ou gain, puis action. */
-.noir #big,.noir #word,.noir #banked,.noir #pops div{letter-spacing:.01em;-webkit-text-stroke:9px var(--night)!important;paint-order:stroke fill}
-.noir #big small{font-size:max(.46em,20px);line-height:1.15;margin-top:4px;-webkit-text-stroke:7px var(--night);-webkit-text-fill-color:var(--ink)}
-.noir #big{top:24.5%}.noir #big:not(.go){opacity:0}.noir #jam{top:26%}.noir #big.go{animation-duration:1.8s}
-.noir #word,.noir #banked{top:28.5%}.noir #word{font-size:clamp(32px,9vw,64px)}
-.noir #pops{top:37%}.noir #pops div{font-size:clamp(23px,6.2vw,34px);line-height:1;-webkit-text-stroke-width:7px!important;animation:msg 1.1s ease-out both}
-.noir #pops .bad{color:var(--pink)!important;font-size:clamp(26px,7.2vw,38px)}
-@keyframes msg{0%{transform:translate(-50%,8px) scale(.7);opacity:0}10%{transform:translate(-50%,0) scale(1.08);opacity:1}18%,82%{transform:translate(-50%,0);opacity:1}100%{transform:translate(-50%,-14px);opacity:0}}
-#hud:has(#fork.on) #word,#hud:has(#big.go) #word,#hud:has(#fork.on):has(#big.go) #pops{visibility:hidden}.noir #hud:is(:has(#fork.on),:has(#big.go)) #banked{top:35%}.noir #hud:has(#fork.on) #big{top:34.5%}
 .noir #cpTxt{font-size:17px;white-space:nowrap}.noir #cnt{font-size:19px}
 .noir #hud :is(#cpTxt,#cnt,#furyT,#hint,#tPlus){-webkit-text-stroke:5px var(--night);paint-order:stroke fill}
 .noir #furyT{font-size:17px;margin-top:5px}.noir #fury{height:9px;margin-top:9px;filter:none;background:repeating-linear-gradient(90deg,transparent 0 calc(100%/15 - 2px),var(--night) calc(100%/15 - 2px) calc(100%/15)),linear-gradient(var(--pink),var(--pink)) no-repeat 0/var(--f,0%) 100%}
 .noir .rage #furyT{font-size:clamp(28px,8vw,40px);color:var(--pink);-webkit-text-stroke:3px var(--ink)}
 .noir #hint{font-size:clamp(20px,5.2vw,26px)}
-/* Paysage : le ciel est bas, palier et action passent à droite du titre, en face du combo. */
-@media(orientation:landscape){
- .noir #word{left:56%;top:24%;font-size:clamp(32px,9vh,60px)}.noir #pops{left:56%;top:43%}
- .noir #pops div{font-size:clamp(21px,5.4vh,34px)}.noir #pops .bad{font-size:clamp(23px,6vh,38px)}
- .noir #jam{top:20%}.noir #big{top:24%;font-size:clamp(40px,12vh,92px)}.noir #banked{top:26%;font-size:clamp(40px,12vh,72px)}
- .noir #hud:has(#fork.on) #pops{left:0;top:52%}.noir #hud:is(:has(#fork.on),:has(#big.go)) #banked,.noir #hud:has(#fork.on) #big{top:44%}
-}
 @media(max-height:480px){.noir #combo{width:160px}.noir #fork{padding:0 calc(190px + var(--sal))}} /* le choix de route ne couvre plus la Fureur */
 @media(prefers-reduced-motion:reduce){.ending :is(#furyEdge,#fury),.rage #furyT{animation:none}}
 
@@ -314,15 +283,15 @@ body.noir #hud [data-pace=late] #cpTxt,body.noir #ovMiss .done{color:var(--pink)
 .case p{margin:0;align-self:center;padding:5px 12px 5px 11px;transform:skewX(6deg);font-size:clamp(15px,4.1vw,19px);line-height:1.14;text-align:left;text-wrap:balance}
 .case.toki{background:#0a0a0b;color:#f8f7f3;border-color:#0a0a0b}.case.toki i{border-color:#f8f7f3}.case.toki::before{background-color:#e84a34}
 #voix{position:absolute;z-index:1;opacity:0;top:calc(56px + clamp(44px,12vw,72px) + var(--sat));right:calc(14px + var(--sar));width:min(380px,calc(100% - 46px - clamp(136px,37vw,210px) - var(--sal) - var(--sar)));height:104px}
-#voix.go{animation:voix var(--d,6s) linear both}@keyframes voix{0%{opacity:0;translate:40px 0;scale:1.12}2%{opacity:1;translate:-4px 0;scale:1}3%,97%{opacity:1;translate:0 0}100%{opacity:0}}[data-mode=pause] #voix{animation-play-state:paused}
+#voix.go{animation:voix var(--d,6s) linear both}@keyframes voix{0%{opacity:0;translate:40px 0;scale:1.12}2%{opacity:1;translate:-4px 0;scale:1}3%,97%{opacity:1;translate:0 0}100%{opacity:0}}:is([data-mode=pause],[data-mode=tuto]) #voix{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){#voix.go{animation-name:voix-calme}@keyframes voix-calme{0%,100%{opacity:0}3%,97%{opacity:1}}}
 /* En course, Akari parle sans visage : la case se referme en bandeau sur le texte (Toki et le journal gardent le portrait) */
 #voix:not(.toki){grid-template-columns:1fr;height:76px}#voix:not(.toki)::before,#voix:not(.toki) i{display:none}@media(orientation:landscape) and (max-height:480px){#voix:not(.toki){height:64px}}
-/* La case garde sa place : en Story, les annonces commencent dessous et les bonus passent au-dessus du rembobinage */
-@media(orientation:portrait){#hud.story{--v:calc(178px + clamp(44px,12vw,72px) + var(--sat))}#hud.story #active{top:auto;bottom:calc(38px + var(--sab) + clamp(96px,25vw,124px) + clamp(68px,17vw,84px))}
- .noir #hud.story :is(#big,#jam,#fork,#word){top:max(26.5%,var(--v))}.noir #hud.story:has(#fork.on) #big,.noir #hud.story:is(:has(#fork.on),:has(#big.go)) #banked{top:max(35%,calc(60px + var(--v)))}.noir #hud.story #pops{top:max(37%,calc(60px + var(--v)))}}
+/* Le coin haut droit est à la case et aux messages : le choix de route commence dessous et les bonus passent au-dessus du rembobinage */
+@media(orientation:portrait){#hud{--v:calc(178px + clamp(44px,12vw,72px) + var(--sat))}#active{top:auto;bottom:calc(38px + var(--sab) + clamp(96px,25vw,124px) + clamp(68px,17vw,84px))}
+ #fork{top:max(26.5%,var(--v))}}
 @media(orientation:landscape){#voix{top:calc(12px + var(--sat));right:calc(82px + var(--sar));width:min(380px,calc(50% - 258px));height:112px;--f:84px}}
-@media(orientation:landscape) and (max-height:480px){#voix{top:calc(9px + var(--sat));width:calc(50% - 178px - var(--sar));height:84px;--f:62px}.case p{font-size:15px}#hud.story .tc{width:170px}.noir #hud.story :is(#word,#fork,#jam,#big){top:max(24%,calc(112px + var(--sat)))}.noir #hud.story:has(#fork.on) #big{top:46%}}
+@media(orientation:landscape) and (max-height:480px){#voix{top:calc(9px + var(--sat));width:calc(50% - 178px - var(--sar));height:84px;--f:62px}.case p{font-size:15px}.tc{width:170px}#fork{top:max(24%,calc(112px + var(--sat)))}}
 @media(orientation:landscape) and (max-width:740px){#voix{--f:46px}#voix p{padding-inline:8px 4px;font-size:14px}}
 /* Journal de la course */
 #log{z-index:10;align-content:safe center;justify-items:center;gap:22px}.noir #log{background:var(--night)}#log .cta{max-width:440px}
@@ -361,7 +330,7 @@ body.scene :is(#boost,#dog,#rew){visibility:hidden!important;opacity:0!important
 #rew.on{transform:scale(.93)}#rew.on circle:first-child{fill:var(--pink)}
 
 /* Accident : le regard se ferme pendant les secondes où l'on peut encore rembobiner */
-body.ko[data-mode=run]::after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 75% 42% at 50% 52%,#0000,#000);animation:ko 3s linear both}@keyframes ko{from{opacity:0}}
+body.ko:is([data-mode=run],[data-mode=tuto])::after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 75% 42% at 50% 52%,#0000,#000);animation:ko 3s linear both}@keyframes ko{from{opacity:0}}
 .ko #hud #hint{bottom:auto;top:27%;left:16px;right:16px;transition:none}.ko #rew.ready:not(.on){animation:ko-rew .5s ease-in-out infinite alternate}.ko #rew.ready circle:first-child{fill:var(--pink)}@keyframes ko-rew{to{transform:scale(1.14)}}
 /* Réveil de Toki après une défaite */
 #vig.wake{overflow:hidden}#vig.wake #vigImg{object-fit:cover;filter:blur(var(--b,0));animation:wake .9s ease-out both}@keyframes wake{0%{transform:scaleY(0)}35%{transform:scaleY(.5)}55%{transform:scaleY(.12)}}
@@ -375,6 +344,12 @@ body.ko[data-mode=run]::after{content:"";position:fixed;inset:0;pointer-events:n
 #vig.hold::after{content:"";position:absolute;left:50%;bottom:calc(16px + var(--sab));translate:-50%;width:26px;height:17px;background:var(--pink);clip-path:polygon(0 0,100% 0,50% 100%);animation:hold 1s 1s steps(2,jump-none) infinite alternate both}@keyframes hold{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){#vig.hold::after{animation:none}}
 #menu .opts{gap:2px}#menu .opts button{white-space:nowrap;padding:0 7px}@media(max-width:400px){#menu .opts button{font-size:13px;padding:0 5px}} /* trois réglages sur une ligne à moto */
+/* Collection (#59) : ce qui est nouveau porte l'orange, jusqu'à la consultation dans la galerie */
+#pagesN{margin:0;font-style:italic;font-weight:900;font-size:20px;font-variant-numeric:tabular-nums}
+#pagesBtn.new::after,#vigNew::after{content:"";display:inline-block;width:9px;height:9px;margin-left:5px;background:var(--pink);transform:skewX(-12deg)}
+#vigNew{display:none;grid-column:1/-1;justify-self:center;font-style:italic;font-size:16px;line-height:26px}#vig.new #vigNew{display:block}
+@media(orientation:portrait){#vig.new.end:not(.wake) #vigImg{height:calc(100% - 118px - var(--sab))}}
+#plates b{position:absolute;z-index:3;background:var(--pink);color:#0a0a0b;font-style:italic;font-weight:900;left:0;top:0;padding:2px 9px;font-size:14px;line-height:20px}#plates button.new:enabled{border-color:var(--pink)}#plates button:disabled b{display:none}
 /* Clavier : la touche sur chaque bouton. Boutons masqués : il n'en reste que de petites jauges, non cliquables */
 :is(#boost,#dog,#rew) kbd{display:none;position:absolute;left:50%;bottom:-4px;translate:-50% 0;padding:0 7px;background:var(--ink);color:var(--night);font:700 14px/20px "Exo 2",sans-serif}
 .key :is(#boost,#dog,#rew) kbd{display:block}
@@ -407,12 +382,34 @@ body.ko[data-mode=run]::after{content:"";position:fixed;inset:0;pointer-events:n
 .lettering .road{background:#342f30;color:#faf5eb}
 .lettering .phone{background:#191619;color:#fff;transform:skewX(-38deg);text-align:left;border-radius:1.6cqw}
 
-/* Checkpoint : le nom de l'ambiance sur une petite pancarte au bord du ciel, sous le combo ; téléphone couché, à droite sous la case d'Akari. */
-body.noir #hud #big.sign{--y:calc(236px + var(--sat));top:var(--y);left:calc(16px + var(--sal));right:auto;padding:6px 13px 7px;border:3px solid var(--night);outline:3px solid var(--ink);background:var(--night);font-size:17px;line-height:1.1;text-align:left;white-space:nowrap;-webkit-text-stroke:0!important}
-body.noir #hud #big.sign small{margin-top:2px;font-size:14px;-webkit-text-stroke:0}
-#big.sign::after{content:"";position:absolute;left:50%;top:calc(100% + 3px);width:5px;height:12px;background:var(--ink);border:solid var(--night);border-width:0 3px}
-#big.sign.go{animation:sign 2.2s ease-out both!important}@keyframes sign{0%{opacity:0;transform:translateY(-10px)}8%,88%{opacity:1;transform:none}100%{opacity:0}}
-@media(orientation:portrait){body.noir #hud:has(#big.sign.go) #banked{top:max(35%,calc(304px + var(--sat)))}body.noir #hud:has(#big.sign.go) #pops{top:max(37%,calc(334px + var(--sat)))}}
-@media(orientation:landscape) and (min-height:481px){body.noir #hud #big.sign{--y:calc(262px + var(--sat))}}
-@media(orientation:landscape) and (max-height:480px){body.noir #hud #big.sign{--y:calc(104px + var(--sat));left:auto;right:calc(100px + var(--sar))}#big.sign::after{display:none}body.noir #hud:has(#big.sign.go) #pops{top:max(43%,calc(194px + var(--sat)))}} /* les gains passent dessous */
+/* Messages de course, blanc cerné d'encre, orange pour ce qu'on perd : une seule pile en haut à droite, sous la case d'Akari quand elle parle. L'horizon et la route restent libres :
+   la pile s'arrête à --h ; ce qui n'y tient pas passe dans une seconde colonne, hors du cadre découpé. */
+#feed{--h:calc(30% + 72px);--t:calc(56px + clamp(44px,12vw,72px));position:absolute;top:calc(var(--t) + var(--d,0px) + var(--sat));right:calc(14px + var(--sar));width:min(380px,calc(100% - 46px - clamp(136px,37vw,210px) - var(--sal) - var(--sar)));height:calc(var(--h) - var(--t) - var(--d,0px) - var(--sat));display:flex;flex-flow:column wrap;align-content:flex-start;gap:6px;clip-path:inset(-9px -9px -40px -40px);text-align:right;line-height:1;color:var(--ink);-webkit-text-stroke:5px var(--night);paint-order:stroke fill;text-wrap:balance}#feed::before{content:"";width:100%;margin-bottom:-6px}#feed>*,#pops div{width:100%;box-sizing:border-box}
+#hud:has(#voix.go) #feed{--d:89px}#hud:has(#voix.go.toki) #feed{--d:115px}#hud:has(#voix.go.toki) :is(#big small,#jam span){display:none}
+@media(orientation:landscape){#feed{--h:43%;--t:12px;right:calc(82px + var(--sar));width:min(380px,calc(50% - 258px))}#hud:has(#voix.go.toki) #feed{--d:127px}}
+@media(orientation:landscape) and (max-height:480px){#feed{--t:9px;right:calc(100px + var(--sar));width:calc(50% - 193px - var(--sar))}#hud:has(#voix.go) #feed{--d:77px}#hud:has(#voix.go.toki) #feed{--d:97px}}
+#feed :is(#big,#word,#banked):not(.go),#feed #jam:not(.on){display:none}
+#big{font-size:clamp(21px,5.6vmin,32px)}#big small{display:block;font-size:max(.6em,15px);margin-top:4px}
+#jam b{display:block;font-size:clamp(38px,10vmin,56px)}#jam span{font-size:15px}
+#word{font-size:clamp(20px,5.4vmin,30px)}#banked{font-size:calc(clamp(20px,5.2vmin,28px)*var(--z,1))}
+#pops{display:contents}#pops div{font-size:clamp(17px,4.6vmin,25px)}#pops .bad{color:var(--pink)!important}#pops div:not(.bad){color:inherit!important}
+#feed :is(.go,#pops div){animation:msg 1.1s ease-out both}#feed #big.go{animation-duration:1.8s}
+@keyframes msg{0%{transform:translateX(24px);opacity:0}10%,82%{transform:none;opacity:1}100%{opacity:0}}
+#hud:has(#jam.on) :is(#word,#pops,#big,#fork,#banked),#hud:has(#big.go) #word,#hud:has(#fork.on):has(#big.go) #pops{display:none}
+#hud:has(#fork.on):has(#voix.go) :is(#feed>:not(#big,#jam),#big small),#hud:has(#fork.on):has(#voix.go.toki) #feed{display:none} /* entre la case et le choix de route, une seule ligne */
+[data-mode=count] #feed #big{position:fixed;left:0;right:0;top:24.5%;text-align:center;font-size:clamp(38px,11vw,92px);-webkit-text-stroke-width:9px} /* 3, 2, 1 avant le départ */
+/* Checkpoint : le nom de l'ambiance sur une petite pancarte, dans la même pile */
+#feed #big.sign{width:auto;align-self:flex-end;margin:3px;padding:6px 13px 7px;border:3px solid var(--night);outline:3px solid var(--ink);background:var(--night);font-size:17px;line-height:1.1;text-align:left;white-space:nowrap;-webkit-text-stroke:0}#big.sign small{margin-top:2px;font-size:14px}#feed #big.sign.go{animation-duration:2.2s}
+@media(orientation:landscape) and (max-height:480px){#feed #big.sign{padding:5px 8px;font-size:15px}#big.sign small{font-size:13px}}
 @media not all and (any-pointer:coarse){#swipeBtn,#swipeBtn2{display:none}} /* sans écran tactile, pas de geste à choisir */
+/* Numéro de version, en bas à droite du garage */
+#version{position:fixed;right:calc(10px + var(--sar));bottom:calc(5px + var(--sab));font-size:12px;line-height:1.2;color:#c9c4bd;pointer-events:none}
+/* Tutoriel : la course figée reste visible, l'élément expliqué est cerclé */
+#tuto{position:fixed;inset:0;z-index:7;display:grid;justify-items:center;align-items:start;padding:calc(14vh + var(--sat)) calc(26px + var(--sar)) calc(16vh + var(--sab)) calc(20px + var(--sal))}#tuto[hidden]{display:none}#tuto.low{align-items:end}#tuto.ask{align-items:center;background:#0a0a0bd9;z-index:10}
+#tuto .case{grid-template-columns:1fr;width:100%;max-width:400px;padding:14px 18px 16px;gap:6px;overflow:visible;animation:tuto .16s ease-out}#tuto .case::before{display:none}@keyframes tuto{from{opacity:0;scale:1.12}}
+#tuto .case>*{transform:skewX(6deg)}#tuto h2{margin:0;font-size:clamp(27px,7.6vw,34px);line-height:1.05;color:var(--pink);text-align:left}#tuto p{padding:0;font-size:clamp(18px,4.8vw,21px);line-height:1.2}
+#tuto .cta{min-height:52px;font-size:22px}#tuto .case>.cta,#tutoAsk{margin-top:8px}#tutoAsk{display:grid;grid-template-columns:1fr 1fr;gap:8px}#tuto [hidden]{display:none}body.noir #tutoYes{background:var(--pink);color:#fff;box-shadow:none}
+#tutoSpot{position:fixed;box-sizing:border-box;border:4px solid var(--pink);outline:3px solid var(--ink);box-shadow:0 0 0 200vmax #0a0a0b8c;pointer-events:none}
+[data-mode=tuto] #hint{opacity:0;transition:none}[data-mode=tuto]::after,[data-mode=tuto] :is(#feed *,#shout,#dog svg,#rew,.ono b){animation-play-state:paused!important}
+@media(max-height:480px){#tuto{padding-block:calc(14px + var(--sat)) calc(14px + var(--sab))}#tuto .case{padding:9px 16px 11px;gap:3px}#tuto .cta{min-height:44px;font-size:20px}#tuto h2{font-size:26px}#tuto p{font-size:17px}#tuto.low{justify-items:end}#tuto:not(.low):has(#tutoSpot:not([hidden])){justify-items:start}} /* téléphone couché : combo à gauche, boutons à droite */
+@media(prefers-reduced-motion:reduce){#tuto .case{animation:none}}
