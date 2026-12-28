@@ -19,8 +19,8 @@
   <div class="ti-art" aria-hidden="true"><div class="ti-rays"></div><div class="ti-sun"><svg viewBox="0 0 372 363"><path d="M0 0h156v139l208 62-55 123-160-82v121H0zM184 52l64-32 42 87-62 31zM267 20l62-31 43 86-62 31z"/></svg></div><div class="ti-ground"></div><img class="ti-car" src="js/assets/title-car.svg" alt=""></div>
   <img class="ti-logo" src="js/assets/dogaan-title.svg" alt="Dogaan">
   <p id="titleLine"></p>
-  <button id="titleStart" type="button" disabled>Chargement…</button>
-  <button id="titleSound" type="button">Son</button>
+  <button id="titleStart" type="button" disabled data-i18n>Chargement…</button>
+  <button id="titleSound" type="button" data-i18n>Son</button>
 </section>
 
 <div id="hud" aria-hidden="true">
@@ -28,7 +28,7 @@
   <div class="tl"><b id="score">0</b><span id="tag" hidden></span></div>
   <div id="combo"><div class="cr"><span id="mult">×1</span><b id="pool">0</b></div><i id="comboBar"></i><span id="cnt"></span><div id="fury"></div><span id="furyT"></span></div>
   <div id="fork"><div id="fkL"><b></b><span></span></div><div id="fkR"><b></b><span></span></div></div>
-  <div id="jam"><b>0</b><span>voitures pulvérisées</span></div>
+  <div id="jam"><b>0</b><span data-i18n>voitures pulvérisées</span></div>
   <div id="banked"></div>
   <div class="tc"><b id="time">30.0</b><em id="tPlus"></em><div id="cp"><i></i></div><span id="cpTxt"></span></div>
   <div id="active"></div>
@@ -40,8 +40,8 @@
   <div class="bl"><b id="kmh">0</b><span>km/h</span><i id="tach"></i></div>
   <div id="hint"></div>
 </div>
-<button id="boost" aria-label="Turbo"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle id="gauge" cx="60" cy="60" r="52" pathLength="100"/><path d="M68 24 38 66h20l-6 30 32-44H63z"/></svg><kbd>Espace</kbd></button>
-<button id="dog" aria-label="Pouvoir DOGAAN"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle class="g" cx="60" cy="60" r="52" pathLength="100"/><text x="60" y="80" text-anchor="middle" lang="ja">ド</text></svg><kbd>F</kbd></button>
+<button id="boost" aria-label="Turbo"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle id="gauge" cx="60" cy="60" r="52" pathLength="100"/><path d="M68 24 38 66h20l-6 30 32-44H63z"/></svg><kbd data-i18n>Espace</kbd></button>
+<button id="dog" aria-label="Pouvoir DOGAAN"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle class="g" cx="60" cy="60" r="52" pathLength="100"/><text x="60" y="80" text-anchor="middle" lang="ja">ド</text></svg><b aria-hidden="true">DOGAAN</b><kbd>F</kbd></button>
 <button id="rew" aria-label="Rembobiner"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle class="g" cx="60" cy="60" r="52" pathLength="100"/><path d="M58 34v52L22 60zM94 34v52L58 60z"/></svg><kbd>E</kbd></button>
 <button id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
 
@@ -59,10 +59,10 @@
   <div class="deck">
     <div class="tabs" role="group" aria-label="Mode de jeu"><button id="story">Story</button><button id="arcade">Arcade</button></div>
     <div class="carinfo"><div><h2 id="carName"></h2><p id="carDesc"></p></div><div id="stats"></div></div>
-    <button id="play" class="cta">Jouer</button>
-    <div class="modes"><button id="daily" class="cta alt day"><b>Défi du jour</b><span id="dayTxt"></span></button><button id="rush" class="cta alt day hot"><b>Embouteillage</b><span id="rushTxt"></span></button></div>
+    <button id="play" class="cta" data-i18n>Jouer</button>
+    <div class="modes"><button id="daily" class="cta alt day"><b data-i18n>Défi du jour</b><span id="dayTxt"></span></button><button id="rush" class="cta alt day hot"><b data-i18n>Embouteillage</b><span id="rushTxt"></span></button></div>
     <div class="miss"><div class="row"><h3 id="missT">Missions</h3><span id="bank"></span></div><ul id="missions"></ul><div id="ups" class="ups"></div></div>
-    <div class="opts"><button id="sndBtn"></button><button id="hudBtn"></button><button id="pagesBtn">Planches</button><button id="duoBtn2" hidden></button></div>
+    <div class="opts"><div class="languages" role="group" aria-label="Langue"><button data-lang="fr" lang="fr" aria-label="Français">FR</button><button data-lang="en" lang="en" aria-label="English">EN</button></div><button id="sndBtn"></button><button id="hudBtn"></button><button id="pagesBtn" data-i18n>Planches</button><button id="duoBtn2" hidden></button><button id="swipeBtn2" hidden></button></div>
   </div>
 </section>
 
@@ -78,27 +78,29 @@
     </div><div class="over-secondary"><ul id="ovMiss"></ul>
     <div class="next"><span id="ovNext"></span><div class="bar"><i id="ovBar"></i></div></div>
     <div id="ovUps" class="ups" hidden></div>
-    <button id="again" class="cta">Rejouer</button>
-    <button id="logBtn2" class="link">Journal</button><button id="toMenu" class="link">Garage et missions</button></div>
+    <button id="again" class="cta" data-i18n>Rejouer</button>
+    <button id="logBtn2" class="link" data-i18n>Journal</button><button id="toMenu" class="link" data-i18n>Garage et missions</button></div>
   </div>
 </section>
 
 <section id="pause" class="screen veil" hidden>
-  <div class="panel"><h2>Pause</h2><button id="resume" class="cta">Reprendre</button><div class="opts"><button id="sndBtn2"></button><button id="hudBtn2"></button></div><div class="opts"><button id="duoBtn"></button><button id="logBtn">Journal</button></div><dl class="keys"><dt>Flèches</dt><dd>Diriger</dd><dt>Espace</dt><dd>Turbo</dd><dt>F</dt><dd>DOGAAN</dd><dt>E maintenu</dt><dd>Rembobiner</dd><dt>Échap</dt><dd>Pause</dd></dl><button id="quit" class="link">Abandonner la course</button></div>
+  <div class="panel"><h2>Pause</h2><button id="resume" class="cta" data-i18n>Reprendre</button><div class="languages" role="group" aria-label="Langue"><button data-lang="fr" lang="fr" aria-label="Français">FR</button><button data-lang="en" lang="en" aria-label="English">EN</button></div><div class="opts"><button id="sndBtn2"></button><button id="hudBtn2"></button></div><div class="opts"><button id="swipeBtn" hidden></button></div><div class="opts"><button id="duoBtn"></button><button id="logBtn" data-i18n>Journal</button></div><dl class="keys"><dt data-i18n>Flèches</dt><dd data-i18n>Diriger</dd><dt data-i18n>Espace</dt><dd>Turbo</dd><dt>F</dt><dd>DOGAAN</dd><dt data-i18n>E maintenu</dt><dd data-i18n>Rembobiner</dd><dt data-i18n>Échap</dt><dd>Pause</dd></dl><button id="quit" class="link" data-i18n>Abandonner la course</button></div>
 </section>
-<section id="log" class="screen veil" aria-label="Journal" hidden><div id="logs"></div><button id="logOk" class="cta">Retour</button></section>
-<button id="frein" hidden>Freiner</button>
-<section id="pages" class="screen veil" aria-label="Planches" hidden><div id="plates"></div><button id="pagesOk" class="cta">Retour</button><p class="credit">Voix : VOICEVOX:玄野武宏, VOICEVOX:WhiteCUL</p></section>
-<section id="fin" hidden><p><b id="finKmh">0</b> km/h</p><div><button id="goOn" class="cta">Continuer la route</button><button id="finMenu" class="cta alt">Garage</button></div></section>
-<div id="vig" hidden><img id="vigImg" alt="" draggable="false"><img id="cri" src="js/assets/histoire/dogaan.svg" alt="ドガーン" draggable="false" hidden><p id="vigTxt"></p><div id="vigEnd" hidden><button id="vigAgain" class="cta">Rejouer</button><button id="vigNext" class="cta alt">Résultats</button></div></div>
-<div id="fail" hidden><h2>Impossible d'afficher la 3D</h2><p>Ce navigateur bloque WebGL. Essaie avec Chrome, Safari ou Firefox à jour.</p></div>
+<section id="log" class="screen veil" aria-label="Journal" hidden><div id="logs"></div><button id="logOk" class="cta" data-i18n>Retour</button></section>
+<button id="frein" hidden data-i18n>Freiner</button>
+<section id="pages" class="screen veil" aria-label="Planches" hidden><div id="plates"></div><button id="pagesOk" class="cta" data-i18n>Retour</button><p class="credit" data-i18n>Voix : VOICEVOX:玄野武宏, VOICEVOX:WhiteCUL</p></section>
+<section id="fin" hidden><p><b id="finKmh">0</b> km/h</p><div><button id="goOn" class="cta" data-i18n>Continuer la route</button><button id="finMenu" class="cta alt">Garage</button></div></section>
+<div id="vig" hidden><img id="vigImg" alt="" draggable="false"><img id="cri" src="js/assets/histoire/dogaan.svg" alt="ドガーン" draggable="false" hidden><p id="vigTxt"></p><div id="vigEnd" hidden><button id="vigAgain" class="cta" data-i18n>Rejouer</button><button id="vigNext" class="cta alt" data-i18n>Résultats</button></div></div>
+<div id="fail" hidden><h2 data-i18n>Impossible d'afficher la 3D</h2><p data-i18n>Ce navigateur bloque WebGL. Essaie avec Chrome, Safari ou Firefox à jour.</p></div>
 
+<script src="js/i18n.js"></script>
 <script src="js/title-screen.js"></script>
 <script src="js/gamedave-splash.js"></script>
 <script src="js/three.min.js"></script>
 <script src="js/engine.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/double-tap.js"></script>
+<script src="js/lettering.js"></script>
 <script src="js/histoire.js"></script>
 <script src="js/rembobinage.js"></script>
 <script src="js/game.js"></script>

@@ -121,7 +121,10 @@ const Snd = {
     if (n === 'fury') { this.osc('sawtooth', 55, t, 1.1, .45, F, { to: 440, sl: .7, lp: 3000, lp2: 900, send: this.rev }); this.nz(t, 1, .6, 'bandpass', 200, F, { to: 7000, a: .5 }); }
     if (n === 'jump') this.osc('sine', 260, t, .45, .35, F, { to: 900 });
     if (n === 'land') { this.osc('sine', 120, t, .2, .7, F, { to: 40 }); this.nz(t, .12, .3, 'lowpass', 900, F); }
-    if (n === 'tick') k > 1 ? this.osc('sine', 980, t, .16, .3, F) : this.osc('square', k ? 494 : 880, t, .09, .13, F); // en Story, k = acte : le bip devient celui d'un moniteur
+    if (n === 'tick') { // k = [secondes restantes, acte] : plus fort et plus aigu vers zéro ; en Story, le bip devient celui d'un moniteur
+      const [left, act] = k, p = 5 - left, m = (act ? 71 : 81) + [0, 2, 4, 7, 12][p], d = left > 1 ? .16 : .4;
+      if (act > 1) this.osc('sine', 980, t, d, .4 + p * .1, F); else { this.osc('square', h(m), t, d, .22 + p * .05, F); this.osc('triangle', h(m + 12), t, d, .3 + p * .06, F); }
+    }
     if (n === 'beep') this.osc('sine', 980, t, .17, .34, F, { a: .008 });
     if (n === 'flat') { const o = this.c.createOscillator(), g = this.c.createGain(); o.frequency.value = 980; g.gain.value = .24; o.connect(g); g.connect(F); o.start(t); o.stop(t + 1.4); } // un seul long bip, coupé net
     if (n === 'watch') for (const d of [0, .13]) this.osc('square', 2050, t + d, .06, .07, F);

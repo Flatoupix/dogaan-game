@@ -282,9 +282,14 @@ body.noir #hud [data-pace=late] #cpTxt,body.noir #ovMiss .done{color:var(--pink)
 #dog .g{fill:none;stroke:var(--pink);stroke-width:7;stroke-dasharray:var(--g,0) 100;transform:rotate(-90deg);transform-origin:50% 50%}
 #dog text{font:900 56px "Reggae One",sans-serif;fill:#ffffff70}
 #dog.ready circle:first-child{fill:var(--pink)}#dog.ready .g{stroke:var(--ink)}#dog:is(.ready,.on) text{fill:var(--ink)}
-#dog.ready{animation:dog .7s ease-in-out infinite alternate}@keyframes dog{to{transform:scale(1.1)}}
+#dog.on circle:first-child{fill:var(--ink)}#dog.on text{fill:var(--night)}
+#dog.ready svg{animation:dog .7s ease-in-out infinite alternate}@keyframes dog{to{transform:scale(1.1)}}
 #shout{position:absolute;left:50%;top:22%;width:min(86vw,150vh,760px);translate:-50% 0;opacity:0}
-@media(prefers-reduced-motion:reduce){#dog.ready{animation:none}}
+/* Prêt : le mot claque au-dessus du bouton et y reste jusqu'au déclenchement. Actif : plus de mot, bouton clair qui se vide. */
+#dog b{--x:0;display:none;position:absolute;left:0;bottom:calc(100% + 6px);font:900 clamp(24px,6.6vw,30px)/1 "Reggae One",sans-serif;color:var(--pink);-webkit-text-stroke:7px var(--ink);paint-order:stroke fill;filter:drop-shadow(0 0 1px var(--night)) drop-shadow(0 2px 0 var(--night));transform:translateX(var(--x)) rotate(-6deg);pointer-events:none}
+#dog.ready b{display:block;animation:dogMot .45s cubic-bezier(.2,1.5,.4,1)}@keyframes dogMot{0%{opacity:0;transform:translateX(var(--x)) scale(2.2) rotate(-14deg)}40%{opacity:1}}.ko #dog b{display:none}
+.nobtn #dog b{--x:-50%;left:50%;bottom:calc(100% + 16px)}@media(max-height:480px){#dog b{left:auto;right:0;font-size:24px}} /* le mot ne touche pas le turbo */
+@media(prefers-reduced-motion:reduce){#dog.ready :is(svg,b){animation:none}}
 @media(max-height:480px){#dog{left:auto;right:calc(124px + var(--sar));bottom:calc(14px + var(--sab));width:84px}} /* téléphone couché : à côté du turbo, la jauge de Fureur reste lisible */
 @media(orientation:portrait){#hint{left:calc(24px + clamp(76px,20vw,96px) + var(--sal))}} /* les conseils ne passent plus sous le bouton ド */
 
@@ -311,6 +316,8 @@ body.noir #hud [data-pace=late] #cpTxt,body.noir #ovMiss .done{color:var(--pink)
 #voix{position:absolute;z-index:1;opacity:0;top:calc(56px + clamp(44px,12vw,72px) + var(--sat));right:calc(14px + var(--sar));width:min(380px,calc(100% - 46px - clamp(136px,37vw,210px) - var(--sal) - var(--sar)));height:104px}
 #voix.go{animation:voix var(--d,6s) linear both}@keyframes voix{0%{opacity:0;translate:40px 0;scale:1.12}2%{opacity:1;translate:-4px 0;scale:1}3%,97%{opacity:1;translate:0 0}100%{opacity:0}}[data-mode=pause] #voix{animation-play-state:paused}
 @media(prefers-reduced-motion:reduce){#voix.go{animation-name:voix-calme}@keyframes voix-calme{0%,100%{opacity:0}3%,97%{opacity:1}}}
+/* En course, Akari parle sans visage : la case se referme en bandeau sur le texte (Toki et le journal gardent le portrait) */
+#voix:not(.toki){grid-template-columns:1fr;height:76px}#voix:not(.toki)::before,#voix:not(.toki) i{display:none}@media(orientation:landscape) and (max-height:480px){#voix:not(.toki){height:64px}}
 /* La case garde sa place : en Story, les annonces commencent dessous et les bonus passent au-dessus du rembobinage */
 @media(orientation:portrait){#hud.story{--v:calc(178px + clamp(44px,12vw,72px) + var(--sat))}#hud.story #active{top:auto;bottom:calc(38px + var(--sab) + clamp(96px,25vw,124px) + clamp(68px,17vw,84px))}
  .noir #hud.story :is(#big,#jam,#fork,#word){top:max(26.5%,var(--v))}.noir #hud.story:has(#fork.on) #big,.noir #hud.story:is(:has(#fork.on),:has(#big.go)) #banked{top:max(35%,calc(60px + var(--v)))}.noir #hud.story #pops{top:max(37%,calc(60px + var(--v)))}}
@@ -355,7 +362,7 @@ body.scene :is(#boost,#dog,#rew){visibility:hidden!important;opacity:0!important
 
 /* Accident : le regard se ferme pendant les secondes où l'on peut encore rembobiner */
 body.ko[data-mode=run]::after{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse 75% 42% at 50% 52%,#0000,#000);animation:ko 3s linear both}@keyframes ko{from{opacity:0}}
-.ko #hud #hint{bottom:auto;top:27%;left:16px;right:16px;transition:none}.ko #rew.ready{animation:ko-rew .5s ease-in-out infinite alternate}.ko #rew.ready circle:first-child{fill:var(--pink)}@keyframes ko-rew{to{transform:scale(1.14)}}
+.ko #hud #hint{bottom:auto;top:27%;left:16px;right:16px;transition:none}.ko #rew.ready:not(.on){animation:ko-rew .5s ease-in-out infinite alternate}.ko #rew.ready circle:first-child{fill:var(--pink)}@keyframes ko-rew{to{transform:scale(1.14)}}
 /* Réveil de Toki après une défaite */
 #vig.wake{overflow:hidden}#vig.wake #vigImg{object-fit:cover;filter:blur(var(--b,0));animation:wake .9s ease-out both}@keyframes wake{0%{transform:scaleY(0)}35%{transform:scaleY(.5)}55%{transform:scaleY(.12)}}
 #vig.wake #vigTxt{place-self:end center;margin-bottom:max(9vh,calc(16px + var(--sab)));max-width:15em;font-size:clamp(24px,6.8vw,44px);text-wrap:balance;rotate:none;text-shadow:0 0 14px #000;animation:vig .5s .5s both}
@@ -376,3 +383,36 @@ body.ko[data-mode=run]::after{content:"";position:fixed;inset:0;pointer-events:n
 .nobtn :is(#boost,#dog,#rew) kbd{bottom:-14px;padding:0 5px;font-size:12px;line-height:16px}
 .keys{display:grid;grid-template-columns:auto auto;justify-content:center;gap:2px 14px;margin:0;font-size:15px}.keys dt{text-align:right;font-weight:700}.keys dd{margin:0}
 @media(pointer:coarse){#hudBtn,#hudBtn2,.keys{display:none}}
+
+/* Choix de langue, commun au garage et à la pause */
+.languages{display:flex;align-items:center;justify-self:center;gap:2px}
+.languages button,#menu .languages button{min-width:36px;padding:0 6px;font-size:14px;font-weight:900;text-decoration:none}
+.languages button[aria-pressed=true]{color:var(--ink);background:linear-gradient(var(--pink),var(--pink)) center calc(50% + 12px)/22px 3px no-repeat}
+.languages button[aria-pressed=false]{color:#adaba8}
+#menu .opts{flex-wrap:wrap;row-gap:0}
+#menu .opts button{padding-inline:5px;font-size:13px}
+#menu{overflow-y:auto;touch-action:pan-y}
+
+/* Le lettrage suit le cadre 2:3 des WebP, y compris au-dessus du bouton Rejouer. */
+.lettering{position:absolute;inset:0;pointer-events:none;container-type:inline-size;z-index:1}
+#vig .lettering{width:min(100vw,100vh * 2 / 3);aspect-ratio:2/3;margin:auto}
+@media(orientation:portrait){#vig.end .lettering{bottom:calc(84px + var(--sab));width:min(100vw,(100vh - 84px - var(--sab)) * 2 / 3)}}
+#plates .off .lettering{visibility:hidden}
+#plates .redo{z-index:2}
+.lettering span{position:absolute;display:grid;place-items:center;white-space:pre-line;font:italic 900 1em/1.05 "Exo 2",sans-serif;text-align:center;color:#18151a;background:#faf5eb;border-radius:3cqw;text-transform:none}
+.lettering .ink{background:#131116;color:#faf5eb}
+.lettering .dark{background:#09050c;color:#faf5eb}
+.lettering .note,.lettering .road{font-family:"Bradley Hand","Segoe Print",cursive;font-weight:700}
+.lettering .note{background:#f6efe5;border-radius:0}
+.lettering .road{background:#342f30;color:#faf5eb}
+.lettering .phone{background:#191619;color:#fff;transform:skewX(-38deg);text-align:left;border-radius:1.6cqw}
+
+/* Checkpoint : le nom de l'ambiance sur une petite pancarte au bord du ciel, sous le combo ; téléphone couché, à droite sous la case d'Akari. */
+body.noir #hud #big.sign{--y:calc(236px + var(--sat));top:var(--y);left:calc(16px + var(--sal));right:auto;padding:6px 13px 7px;border:3px solid var(--night);outline:3px solid var(--ink);background:var(--night);font-size:17px;line-height:1.1;text-align:left;white-space:nowrap;-webkit-text-stroke:0!important}
+body.noir #hud #big.sign small{margin-top:2px;font-size:14px;-webkit-text-stroke:0}
+#big.sign::after{content:"";position:absolute;left:50%;top:calc(100% + 3px);width:5px;height:12px;background:var(--ink);border:solid var(--night);border-width:0 3px}
+#big.sign.go{animation:sign 2.2s ease-out both!important}@keyframes sign{0%{opacity:0;transform:translateY(-10px)}8%,88%{opacity:1;transform:none}100%{opacity:0}}
+@media(orientation:portrait){body.noir #hud:has(#big.sign.go) #banked{top:max(35%,calc(304px + var(--sat)))}body.noir #hud:has(#big.sign.go) #pops{top:max(37%,calc(334px + var(--sat)))}}
+@media(orientation:landscape) and (min-height:481px){body.noir #hud #big.sign{--y:calc(262px + var(--sat))}}
+@media(orientation:landscape) and (max-height:480px){body.noir #hud #big.sign{--y:calc(104px + var(--sat));left:auto;right:calc(100px + var(--sar))}#big.sign::after{display:none}body.noir #hud:has(#big.sign.go) #pops{top:max(43%,calc(194px + var(--sat)))}} /* les gains passent dessous */
+@media not all and (any-pointer:coarse){#swipeBtn,#swipeBtn2{display:none}} /* sans écran tactile, pas de geste à choisir */

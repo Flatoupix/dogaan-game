@@ -517,9 +517,9 @@ function holeGeo() { const g = new Geo(), n = 20; for (let i = 0; i < n; i++) { 
 function blockGeo() { // barrage de béton rayé, large de deux mètres de chaque côté
   const g = new Geo(); g.box(0, 0, 0, 4.1, 2.1, 1.3, [.1, .11, .12], { tz: .6 }); for (let i = 0; i < 5; i++) { const x = -1.75 + i * .8; g.quad([x - .2, .35, .67], [x + .2, .35, .67], [x + .55, 1.75, .5], [x + .15, 1.75, .5], [1, .72, .1], { e: .85 }); } g.box(0, 2.1, 0, 4.1, .12, .5, [1, .16, .2], { e: 1 }); for (const s of [-1, 1]) g.box(s * 1.85, 2.2, 0, .3, .34, .3, [1, .3, .2], { e: 1 }); return g; }
 function hangarGeo() { // camion-fusée : remorque ouverte à l'arrière, assez grande pour y entrer
-  const g = new Geo(), c = [.09, .09, .16], n = [1, 1, 1], W = 2.75, H = 4.5; g.box(0, .02, 0, W * 2, .06, 17, [.05, .05, .09], { k: 2 }); for (const s of [-1, 1]) { g.box(s * W, .02, 0, .16, H, 17, c, { k: 2 }); for (const y of [.5, 2.4]) g.box(s * (W - .1), y, 0, .05, .1, 16.6, n, { t: 1, e: 1 }); g.box(s * (W + .1), 3.1, 0, .05, .5, 16.6, n, { t: 1, e: .9 }); for (const z of [-6, -3, 4, 6.5]) g.wheel(s * (W + .15), .5, z, .5, .3, [1, .8, .2]); }
+  const g = new Geo(), c = [.09, .09, .16], n = [1, 1, 1], W = 2.75, H = 4.5; g.box(0, .02, 0, W * 2, .06, 17, [.05, .05, .09], { k: 2 }); for (const s of [-1, 1]) { g.box(s * W, .02, 0, .16, H, 17, c, { k: 2 }); for (const y of [.5, 2.4]) g.box(s * (W - .1), y, 0, .05, .1, 16.6, n, { t: 1, e: 1 }); g.box(s * (W + .1), 3.1, 0, .05, .5, 16.6, n, { t: 1, e: 1 }); for (const z of [-6, -3, 4, 6.5]) g.wheel(s * (W + .15), .5, z, .5, .3, [1, .8, .2]); }
   g.box(0, H, 0, W * 2 + .2, .14, 17, c, { k: 2 }); for (let i = 0; i < 5; i++) g.box(0, H - .1, 7 - i * 3.5, W * 2, .08, .18, n, { t: 1, e: 1 }); g.box(0, H + .1, 8.4, W * 2 + .3, .3, .2, [1, .35, .15], { e: 1 }); for (const s of [-1, 1]) g.box(s * (W + .05), .02, 8.45, .2, H + .1, .12, [1, .35, .15], { e: 1 });
-  g.box(0, .02, -8.5, W * 2, H, .15, [.05, .05, .1]); g.box(0, .5, -10, 3.4, 3.4, 2.6, [.85, .88, .95], { k: 2, tz: .75 }); for (const s of [-1, 1]) { g.loft([{ z: 5, pts: [[.42, H + .5], [.42, H + 1.1]] }, { z: -4, pts: [[.42, H + .5], [.42, H + 1.1]] }, { z: -6, pts: [[.05, H + .75], [.05, H + .85]] }], [.9, .9, .95], { k: 2 }); break; } return g; }
+  g.box(0, .02, -8.5, W * 2, H, .15, R_, { e: .5 }); g.box(0, .5, -10, 3.4, 3.4, 2.6, [.85, .88, .95], { k: 2, tz: .75 }); for (const s of [-1, 1]) { g.loft([{ z: 5, pts: [[.42, H + .5], [.42, H + 1.1]] }, { z: -4, pts: [[.42, H + .5], [.42, H + 1.1]] }, { z: -6, pts: [[.05, H + .75], [.05, H + .85]] }], [.9, .9, .95], { k: 2 }); break; } return g; }
 function thrusterGeo() { // réacteur central et deux propulseurs latéraux
   const g = new Geo(), N = 12, tube = (x, y, secs) => { for (let j = 0; j < secs.length - 1; j++) for (let i = 0; i < N; i++) { const a = i / N * 6.283, b = (i + 1) / N * 6.283, [z0, r0, c, o] = secs[j], [z1, r1] = secs[j + 1], P = (q, r, z) => [x + Math.cos(q) * r, y + Math.sin(q) * r, z]; g.quad(P(a, r0, z0), P(b, r0, z0), P(b, r1, z1), P(a, r1, z1), c, o); } }, w = [.8, .84, .92], k = { k: 2 }, d = [.06, .06, .1], hot = [1, .6, .2];
   tube(0, 1.22, [[-.6, .06, hot, { e: .8 }], [-.2, .24, w, k], [.3, .34, w, k], [1.6, .34, [1, .35, .15], { e: .9 }], [1.72, .34, w, k], [2.1, .28, d, k], [2.55, .42, [.3, .3, .36], k], [2.5, .35, hot, { e: .7 }], [2.0, .12, d, {}]]);
@@ -590,7 +590,7 @@ const P = {
 Object.assign(P, { akari: new Pool(akariGeo(), 1), arm: new Pool(armGeo(), 1), shelter: new Pool(shelterGeo(), 2), neon: new Pool(neonGeo(), 2), dial: new Pool(dialGeo(), 1), signpost: new Pool(signpostGeo(), 1), bouquet: new Pool(bouquetGeo(), 3), lamp: new Pool(lampGeo(), 1), sea: new Pool(seaGeo(), 1), pair: new Pool(pairGeo(), 1), beams: new Pool(beamsGeo(), 1) });
 const carPools = CARS.map(c => new Pool((c.moto ? mangaMoto : mangaCar)(c), 2)); // le joueur, et l'épave de la Story
 // Rôle de chaque objet pour l'encrage : le joueur vaut 1, le décor 0
-const ROLE = { akari: .95, arm: .95, shelter: .95, neon: .95, dial: .95, signpost: .95, bouquet: .95, lamp: .95, pair: .95, beams: 1, thruster: .95, orb: .7, pad: .7, block: .6, hole: .59, rock: .54, tank: .52, sedan: .5, compact: .5, wagon: .5, truck: .5, bike: .5, hangar: .5, lift: .5, ramp: .5, wheel: .45, panel: .45 };
+const ROLE = { akari: .95, arm: .95, shelter: .95, neon: .95, dial: .95, signpost: .95, bouquet: .95, lamp: .95, pair: .95, beams: 1, thruster: .95, orb: .7, pad: .7, block: .6, hole: .59, rock: .54, tank: .52, sedan: .5, compact: .5, wagon: .5, truck: .5, bike: .5, hangar: .52, lift: .5, ramp: .5, wheel: .45, panel: .45 };
 for (const [p, role] of [...carPools.map(p => [p, 1]), ...Object.keys(P).map(k => [P[k], ROLE[k] || 0])]) if (p.m.material === solidMat) p.m.onBeforeRender = () => { U.uInk.value = role; solidMat.uniformsNeedUpdate = true; };
 // ---- Boules de feu : panneaux face caméra, aplats découpés comme peints image par image ; le feu refroidit en fumée
 const FIRE = { max: 56, n: 0 };
@@ -671,9 +671,19 @@ void main(){ vec2 p=(vU-.5)*vec2(10.4,9.2); float d=max(max(abs(p.x)-5.1,p.y-4.5
 function setPortal(q, z, risk, name = ZONES[z].name, sub = risk ? 'Points ×2' : 'Temps +2 s') {
   const u = portals[q].material.uniforms, Z = ZONES[z]; ['top', 'mid', 'hor', 'sunA', 'sunB', 'ground', 'neon'].forEach((k, i) => u['a' + i].value.set(...Z[k]));
   const m = signs[q].material.uniforms.map, col = '#' + Z.neon.map(v => Math.round(v * 255).toString(16).padStart(2, '0')).join(''); if (m.value) m.value.dispose();
-  m.value = canvasTex(512, 144, (x, w, h) => { x.fillStyle = '#0a0420e6'; x.fillRect(0, 0, w, h); x.fillStyle = col; x.fillRect(0, h - 8, w, 8); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.font = 'italic 900 62px "Exo 2",Arial,sans-serif'; x.fillText(name, w / 2, 44, w - 30); x.fillStyle = risk ? '#fff07a' : '#8dffce'; x.font = 'italic 900 46px "Exo 2",Arial,sans-serif'; x.fillText(sub, w / 2, 102, w - 30); });
+  m.value = canvasTex(512, 144, (x, w, h) => { x.fillStyle = '#0a0420e6'; x.fillRect(0, 0, w, h); x.fillStyle = col; x.fillRect(0, h - 8, w, 8); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.font = 'italic 900 62px "Exo 2",Arial,sans-serif'; x.fillText(tr(name), w / 2, 44, w - 30); x.fillStyle = risk ? '#fff07a' : '#8dffce'; x.font = 'italic 900 46px "Exo 2",Arial,sans-serif'; x.fillText(tr(sub), w / 2, 102, w - 30); });
 }
-function buildBanners() { for (const q of [-1, 1]) { portals[q] = portal(); signs[q] = plate(10.4, 2.9, null); } recordLine = plate(19, 2.4, bannerTex('TON RECORD', '#ffffff', 'rgba(255,61,172,.6)')); }
+function translateBanners() {
+  const map = recordLine.material.uniforms.map;
+  map.value.dispose();
+  map.value = bannerTex(tr('TON RECORD'), '#ffffff', 'rgba(255,61,172,.6)');
+  if (G.sp) setPortal(-1, G.sp.z, false, 'Retour', 'Vers la route');
+  else if (G.sw?.room === 2) setPortal(-1, G.sw.z, false, 'Sortie', 'Retour à la route');
+  else if (G.opt) showOpt();
+  const sign = G.clues?.find(c => c.k === 'sign' && c.s);
+  if (sign) Story.sign(sign.a);
+}
+function buildBanners() { for (const q of [-1, 1]) { portals[q] = portal(); signs[q] = plate(10.4, 2.9, null); } recordLine = plate(19, 2.4, bannerTex(tr('TON RECORD'), '#ffffff', 'rgba(255,61,172,.6)')); }
 
 // ---------------------------------------------------------------- Post-traitement
 // dg, dgT, at, rad : pouvoir DOGAAN (force, temps depuis le déclenchement, centre, rayon) ; spd : traits de vitesse ; calm : effets réduits

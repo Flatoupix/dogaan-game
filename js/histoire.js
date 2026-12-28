@@ -36,10 +36,24 @@ const Story = {
   // ---- Répliques : une case de manga, toujours au même endroit ; Story.log garde celles de la course pour le journal
   log: [],
   face(toki) { return `js/assets/histoire/voix-${toki ? 'toki' : 'akari-' + (S.story.h.end ? 3 : Math.min(2, this.act()))}.webp`; },
-  fill(e, { t, toki, face }) { const i = document.createElement('i'), p = document.createElement('p'); i.style.backgroundImage = `url(${face})`; p.textContent = t; e.classList.toggle('toki', !!toki); e.replaceChildren(i, p); return e; },
+  fill(e, { t, toki, face }) { const i = document.createElement('i'), p = document.createElement('p'); i.style.backgroundImage = `url(${face})`; p.textContent = tr(t); e.classList.toggle('toki', !!toki); e.replaceChildren(i, p); return e; },
   say(t, toki = false, dur = Math.max(6, 3 + t.length * .09)) {
-    const e = $('voix'), q = { t, toki, face: this.face(toki) }; this.log.push(q); Snd.voice(t); e.classList.remove('go'); const p = this.fill(e, q).lastChild; e.style.setProperty('--d', dur + 's');
-    for (let f = parseFloat(getComputedStyle(p).fontSize); f > 11 && p.scrollHeight > e.clientHeight; f -= .5) p.style.fontSize = f - .5 + 'px'; e.classList.add('go'); // une réplique longue se resserre au lieu de déborder
+    const e = $('voix'), q = { t, toki, face: this.face(toki) }; this.log.push(q); Snd.voice(t); e.classList.remove('go'); e.style.setProperty('--d', dur + 's'); this.caption(q); e.classList.add('go');
+  },
+  translate() {
+    if ($('voix').classList.contains('go') && this.log.length) this.caption(this.log.at(-1));
+    if (!$('vig').hidden) {
+      const img = $('vigImg');
+      letterPanel(img, img.hidden ? '' : img.src);
+      if (this.v) {
+        $('vigTxt').textContent = tr(this.v.text);
+        img.alt = tr(this.v.alt);
+      } else if ($('vigTxt').textContent) $('vigTxt').textContent = tr('Non. Pas elle.');
+    }
+  },
+  caption(q) {
+    const e = $('voix'), p = this.fill(e, q).lastChild;
+    for (let f = parseFloat(getComputedStyle(p).fontSize); f > 11 && p.scrollHeight > e.clientHeight; f -= .5) p.style.fontSize = f - .5 + 'px'; // une réplique longue se resserre au lieu de déborder
   },
   openLog() { this.from = document.activeElement; $('logs').replaceChildren(...this.log.map(q => { const d = document.createElement('div'); d.className = 'case'; return this.fill(d, q); })); $('log').hidden = false; $('log').scrollTop = 1e6; $('logOk').focus({ preventScroll: true }); },
   closeLog() { $('log').hidden = true; this.from?.focus({ preventScroll: true }); },
@@ -64,7 +78,7 @@ const Story = {
 
   // ---- Vignettes : plein écran, une seule à la fois. ms = 0 : reste jusqu'au toucher ; end : fin de course, avec Rejouer
   show({ src = '', text = '', ms = 0, alt = '', cls = '', end = false }, done) {
-    const e = $('vig'), t0 = performance.now(); clearTimeout(this.vt); this.held = false; this.v = { ms, t0, done, end }; $('vigEnd').hidden = !end; $('vigImg').hidden = !src; if (src) { $('vigImg').src = src; $('vigImg').alt = alt; } $('cri').hidden = true; $('vigTxt').textContent = text; Snd.voice(text || alt); e.className = cls + (end ? ' end' : ''); e.hidden = false; if (end) $('vigAgain').focus({ preventScroll: true }); if (ms) this.vt = setTimeout(() => { if (!this.held) this.close(); }, ms);
+    const e = $('vig'), t0 = performance.now(); clearTimeout(this.vt); this.held = false; this.v = { ms, t0, done, end, text, alt }; $('vigEnd').hidden = !end; letterPanel($('vigImg'), src); $('vigImg').hidden = !src; if (src) { $('vigImg').src = src; $('vigImg').alt = tr(alt); } $('cri').hidden = true; $('vigTxt').textContent = tr(text); Snd.voice(text || alt); e.className = cls + (end ? ' end' : ''); e.hidden = false; if (end) $('vigAgain').focus({ preventScroll: true }); if (ms) this.vt = setTimeout(() => { if (!this.held) this.close(); }, ms);
   },
   close() { const v = this.v; if (!v) return; clearTimeout(this.vt); this.v = null; $('vig').hidden = true; Snd.voice(); v.done?.(); },
   down() { if (this.v) { this.held = true; this.at = performance.now(); } },
@@ -77,16 +91,18 @@ const Story = {
     if (h.ta !== a) { h.ta = a; h.t = []; } Snd.play('beep'); $('vig').style.setProperty('--b', [22, 11, 4, 0][a] + 'px');
     const cry = due ? '' : this.draw1(TOKI[a], h.t); if (cry) this.log.push({ t: cry, toki: true, face: this.face(true) });
     this.show({ src: WAKE, cls: 'wake', text: cry, ms: due ? VIG.blink : 0, end: !due }, async () => { // une vignette nouvelle suit le réveil ; pas encore chargée, elle attendra la prochaine défaite
-      if (!due || !await ok || mode !== 'over' || g !== G || h.v !== n - 1) return focus(); h.v = n; save(); this.show({ src, end: true, alt: 'Vignette ' + n }, focus);
+      if (!due || !await ok || mode !== 'over' || g !== G || h.v !== n - 1) return focus(); h.v = n; save(); this.show({ src, end: true, alt: tr('Vignette {n}', { n }) }, focus);
     });
   },
-  clock() { const h = this.h(), m = h.end ? 8 + h.n : 7; return `${(20 + Math.floor(m / 60)) % 24} h ${String(m % 60).padStart(2, '0')}`; },
+  clock() { const h = this.h(), m = h.end ? 8 + h.n : 7; return this.time((20 + Math.floor(m / 60)) % 24, m % 60); },
+  time(h, m) { return h + (Language.english ? ':' : ' h ') + String(m).padStart(2, '0'); },
 
   // ---- Planches du garage : quatre pages de quatre cases, vides tant qu'elles manquent
   pages(end = S.story.h.end) {
-    const h = this.h(); $('plates').innerHTML = [0, 4, 8, 12].map(k => `<div>${[1, 2, 3, 4].map(i => { const n = k + i, on = n <= h.v || S.story.h.end; return on ? `<button data-n="${n}" aria-label="Vignette ${n}"><img src="${this.src(n, end)}" alt="" loading="lazy" draggable="false"></button>` : '<i></i>'; }).join('')}</div>`).join('');
+    const h = this.h(); $('plates').innerHTML = [0, 4, 8, 12].map(k => `<div>${[1, 2, 3, 4].map(i => { const n = k + i, on = n <= h.v || S.story.h.end; return on ? `<button data-n="${n}" aria-label="${tr('Vignette {n}', { n })}"><img src="${this.src(n, end)}" alt="" loading="lazy" draggable="false"></button>` : '<i></i>'; }).join('')}</div>`).join('');
+    for (const img of $('plates').querySelectorAll('img')) letterPanel(img, img.src);
   },
-  open() { this.pages(); $('pages').hidden = false; $('menu').inert = true; $('pages').scrollTop = 0; $('pagesOk').textContent = 'Retour'; $('pagesOk').hidden = false; $('pagesOk').focus({ preventScroll: true }); },
+  open() { this.pages(); $('pages').hidden = false; $('menu').inert = true; $('pages').scrollTop = 0; $('pagesOk').textContent = tr('Retour'); $('pagesOk').hidden = false; $('pagesOk').focus({ preventScroll: true }); },
   pagesOk() { Snd.play('ui'); $('pages').hidden = true; $('menu').inert = false; if (G.sc) this.away(); else $('pagesBtn').focus({ preventScroll: true }); },
   async rewrite() { // la fin : les cases manquantes se remplissent, puis six cases se redessinent sous les yeux du joueur
     const wait = ms => new Promise(r => setTimeout(r, ms)), h = this.h(), had = h.v, sc = G.sc, q = S.calm ? .5 : 1; h.v = CASES.length; save(); this.pages(0); setMode('fin'); $('pages').hidden = false; $('pagesOk').hidden = true; $('pages').scrollTop = 0;
@@ -94,12 +110,13 @@ const Story = {
     const see = b => b.scrollIntoView({ block: 'center', behavior: S.calm ? 'auto' : 'smooth' });
     for (const b of B.slice(had)) { if (G.sc !== sc) return; see(b); b.classList.remove('off'); await wait(170 * q); }
     for (const n of REDRAWN) { if (G.sc !== sc) return; const b = B[n - 1], i = this.load(this.src(n, 1)); i.alt = ''; i.className = 'redo'; see(b); await Promise.all([i.decode().catch(() => { }), wait(650 * q)]); b.append(i); Snd.play('whoosh'); await wait(1150 * q); }
-    if (G.sc !== sc) return; for (const b of B) b.disabled = false; $('pagesOk').textContent = 'Continuer'; $('pagesOk').hidden = false; $('pagesOk').focus({ preventScroll: true });
+    if (G.sc !== sc) return; for (const b of B) b.disabled = false; $('pagesOk').textContent = tr('Continuer'); $('pagesOk').hidden = false; $('pagesOk').focus({ preventScroll: true });
   },
 
   // ---- Indices du décor : chacun une fois par course au plus, hors des voies
   plan() { const n = shuffle([0, 1, 2, 3], Math.random); return ['sign', 'shelter', 'wreck'].map((k, i) => ({ k, n: n[i], s: 0, o: i })); },
-  section(base) { const g = G; for (const c of g.clues || []) if (!c.s && c.n <= g.cp) { if (ZN().props === 'ring') continue; c.a = this.act(); c.s = Math.floor((base + 560 + c.o * 200) / 44) * 44 + 22; if (c.k === 'sign') signPlate.material.uniforms.map.value = signTex(['Mer|20 km', 'Hôpital|20 km', 'Hôpital|0 km', 'Mer|0 km'][c.a]); } },
+  section(base) { const g = G; for (const c of g.clues || []) if (!c.s && c.n <= g.cp) { if (ZN().props === 'ring') continue; c.a = this.act(); c.s = Math.floor((base + 560 + c.o * 200) / 44) * 44 + 22; if (c.k === 'sign') this.sign(c.a); } },
+  sign(a) { signPlate.material.uniforms.map.value = signTex(tr(a === 0 || a === 3 ? 'Mer' : 'Hôpital') + (a < 2 ? '|20 km' : '|0 km')); },
   shelter(x, z, lit, stop) { P.shelter.add(x, 0, z, 1, 1, 1, 0, 0, 0, [1, 1, 1]); if (lit) P.neon.add(x, 0, z, 1, 1, 1, 0, 0, 0, [1, 1, 1]); if (stop) P.dial.add(x - 1.7, 3.5, z + 1.1, 1, 1, 1, 0, 0, 0, [1, 1, 1]); },
   akari(x, z, arm, s = 1.12 * (1 + clamp(-z - 14, 0, 340) / 48)) { // agrandie de loin, sinon elle ne ferait que quelques pixels
     P.akari.add(x, 0, z, s, s, s, 0, 0, 0, [1, 1, 1]); P.arm.add(x - .19 * s, 1.36 * s, z, s, s, s, 0, 0, -.12 - 2.6 * arm, [1, 1, 1]); if (z < -60) { const k = Math.min(-z, 480) * .013; P.orb.add(x, 1.43 * s, z, k, k, k, 0, 0, 0, [1, .85, .35]); } }, // au loin, seule l'écharpe se voit : un point orange
@@ -141,7 +158,7 @@ const Story = {
       else if (c.st === 'light') { to = (c.sA - 8 - g.s) / g.v; if (c.n > 1 && at(.4)) this.say('Ralentis.', false, 1.4); if (to < K.step) c.ax += (7.4 - c.ax) * (1 - Math.exp(-dt * 2.6)); if (to < K.step - .6) c.arm += (1 - c.arm) * (1 - Math.exp(-dt * 6)); $('frein').hidden = to > K.brake; if (to <= 0) { this.to('hit'); c.n++; $('frein').hidden = true; this.black(this.src(16, 0)); Snd.drive(0, false, false); buzz(0); } }
       if ((c.b -= dt) <= 0) { Snd.play('beep'); c.b = c.st === 'void' ? .95 : lerp(.42, .95, clamp(to / K.far, 0, 1)); }
     } else if (c.st === 'hit') { // l'écran passe au noir avant le choc : on n'entend et on ne voit rien
-      if (at(.95)) this.black(); if (at(1.75)) { $('cri').hidden = false; buzz(60); } if (at(3)) Snd.play('flat'); if (at(4.4)) { this.black(); Snd.voice($('vigTxt').textContent = 'Non. Pas elle.'); } if (at(7.7)) { c.sH = g.s; this.unblack(); Snd.play('rewind'); this.to('rew'); }
+      if (at(.95)) this.black(); if (at(1.75)) { $('cri').hidden = false; buzz(60); } if (at(3)) Snd.play('flat'); if (at(4.4)) { this.black(); $('vigTxt').textContent = tr('Non. Pas elle.'); Snd.voice('Non. Pas elle.'); } if (at(7.7)) { c.sH = g.s; this.unblack(); Snd.play('rewind'); this.to('rew'); }
     } else if (c.st === 'rew') { const f = clamp(c.t / 1.2, 0, 1); g.s = lerp(c.sH, c.from, f * f * (3 - 2 * f)); g.v = K.V; c.arm *= Math.exp(-dt * 6); c.ax += (10.6 - c.ax) * (1 - Math.exp(-dt * 5)); trauma = Math.max(trauma, .25); if (f === 1) { c.ax = 10.6; c.arm = 0; c.b = .3; this.to('light'); } }
     else if (c.st === 'brake') { // la distance restante est toujours parcourue en entier : la voiture s'arrête juste devant elle
       if (at(.75)) this.unblack(); const f = Math.min(1, c.t / c.T); g.s = c.s1 + c.D * ((c.p + 1) * f - Math.pow(f, c.p + 1)) / c.p; g.v = c.v1 * (1 - Math.pow(f, c.p)); g.skid = f < 1 ? 1.6 : 0; trauma = Math.max(trauma, .42 * (1 - f * .6)); sqv -= 26 * dt; lag = -.5 * (1 - f); c.arm += (1 - c.arm) * (1 - Math.exp(-dt * 6)); c.ax += (7.4 - c.ax) * (1 - Math.exp(-dt * 2.6));
@@ -156,7 +173,7 @@ const Story = {
     clock += dt; U.uS.value = g.s; stepFx(dt); buildPath();
   },
   brake() { const g = G, c = g.sc; if (!c || c.st !== 'light' || $('frein').hidden || mode !== 'run') return; $('frein').hidden = true; c.s1 = g.s; c.v1 = g.v; c.D = Math.max(4, c.sA - 5.2 - g.s); c.T = Math.max(2, 1.25 * c.D / g.v); const r = c.D / (c.v1 * c.T); c.p = r / (1 - r); this.hushVoice(); Snd.play('bump'); buzz([40, 20, 40, 20, 80]); this.to('brake'); this.black(this.stop(1)); },
-  black(src = '', alt = '') { this.v = null; clearTimeout(this.vt); $('vigImg').hidden = !src; if (src) { $('vigImg').src = src; $('vigImg').alt = alt; } $('cri').hidden = true; $('vigTxt').textContent = ''; $('vigEnd').hidden = true; $('vig').className = 'cut'; $('vig').hidden = false; },
+  black(src = '', alt = '') { this.v = null; clearTimeout(this.vt); letterPanel($('vigImg'), src); $('vigImg').hidden = !src; if (src) { $('vigImg').src = src; $('vigImg').alt = tr(alt); } $('cri').hidden = true; $('vigTxt').textContent = ''; $('vigEnd').hidden = true; $('vig').className = 'cut'; $('vig').hidden = false; },
   unblack() { $('vig').hidden = true; $('cri').hidden = true; },
   away() { const c = G.sc; this.to('away'); G.v = 0; c.sA = G.s + 9; $('fin').classList.remove('on'); $('fin').hidden = false; $('finKmh').textContent = '0'; Snd.hush(false); },
   goOn() { // la course reprend après le 20e checkpoint, pour le score
