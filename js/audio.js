@@ -103,6 +103,7 @@ const Snd = {
     if (n === 'orb') { const m = 76 + [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24][Math.min(k, 10)]; this.osc('triangle', h(m), t, .16, .2, F); this.osc('sine', h(m + 12), t + .03, .12, .1, F); }
     if (n === 'near') { this.nz(t, .34, .5, 'bandpass', 500, F, { to: 3600, a: .1, q: 1.6 }); this.osc('square', h(69 + Math.min(k, 14)), t + .04, .12, .07, F, { send: this.del }); }
     if (n === 'crash') { this.nz(t, .7, 1, 'lowpass', 2600, F, { to: 90 }); this.osc('sawtooth', 160, t, .5, .5, F, { to: 30 }); this.osc('sine', 70, t, .6, .9, F, { to: 28 }); }
+    if (n === 'wreck') { this.osc('sine', 62, t, 1.1, .9, F, { to: 22 }); this.nz(t, 1.3, .8, 'lowpass', 5200, F, { to: 70, send: this.rev }); for (let i = 0; i < 9; i++) { const q = t + .12 + i * .1 + Math.random() * .06; this.osc('square', 300 + Math.random() * 1300, q, .08, .05, F); this.nz(q, .12, .2, 'bandpass', 2400 + Math.random() * 1500, F, { to: 900, q: 4 }); } } // par-dessus 'crash' : souffle grave, tôle et pièces qui retombent
     if (n === 'horn') for (let i = 0; i < 4; i++) { const h = [370, 311, 440, 349][i], q = t + i * .13; this.osc('square', h, q, .32, .1, F); this.osc('sawtooth', h * 1.26, q, .32, .07, F); } // concert de klaxons
     if (n === 'smash') { this.nz(t, .35, .7, 'lowpass', 4000, F, { to: 200 }); this.osc('square', 220, t, .25, .3, F, { to: 660 }); }
     if (n === 'boom') { // explosion en trois couches : coup, souffle, tôle. La note grimpe avec la série

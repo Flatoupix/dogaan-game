@@ -22,9 +22,10 @@ const Rew = {
     if ((this.acc += dt) < REW.every) return; this.tape.push(this.snap(this.acc)); this.acc = 0; if (this.tape.length > this.max() / REW.every) this.tape.shift();
   },
   snap(d) { const { fx, bits, rings, ...run } = G; return { run: copyRun(run), d, gain: this.gain, head: headAcc }; }, // d = temps écoulé depuis l'image d'avant
-  hurt() { this.wreck = []; this.ask = false; this.wait = this.ready() ? REW.wait : 1; },
+  hurt() { this.wreck = []; this.ask = false; this.wait = this.ready() ? REW.wait : G.crush ? 1.8 : 1; },
   recWreck(d) { // après l'accident, chaque image est gardée : le retour repasse par lui
-    if (!this.ready()) return; this.wreck.push(this.snap(d));
+    if (!this.ready()) return; this.wreck.push({ ...this.snap(d), bits: copyRun(G.bits) }); // les pièces reviennent aussi à leur place
+   
     if (this.ask && this.wait <= REW.wait - REW.hold) { this.ask = false; this.start(this.ptr); }
   },
   ready() { return mode === 'run' && !G.sc && !G.coast && G.t > 0 && this.left >= REW.min && this.tape.length >= (G.dead ? 1 : REW.min / REW.every); }, // après un accident, même une bande très courte peut servir
@@ -35,9 +36,9 @@ const Rew = {
     stopUntil = sloT = 0; G.duo = null; $('big').classList.remove('go'); $('pops').replaceChildren(); Snd.play('rewind'); sfx('act', 'ギュギュギュ', innerWidth > innerHeight ? 24 : 50, innerWidth > innerHeight ? 42 : 30, -8, false, 900); buzz([12, 20, 12, 20, 12]);
   },
   slide(k) { // entre deux images, tout recule selon sa vitesse : le retour reste fluide même lent
-    const d = k - this.off; this.off = k; headAcc -= curve(G.s) * G.v * d; G.s -= G.v * d; G.x -= G.vx * d; for (const c of G.cars) c.s -= c.v * d;
+    const d = k - this.off; this.off = k; headAcc -= curve(G.s) * G.v * d; G.s -= G.v * d; G.x -= G.vx * d; for (const c of [...G.cars, ...G.bits]) c.s -= c.v * d;
   },
-  put(p, t) { G = { ...p.run, fx: [], bits: [], rings: [], t, rec: G.rec, lastTick: G.lastTick }; headAcc = p.head; this.due -= this.d; this.d = p.d; },
+  put(p, t) { G = { ...p.run, fx: [], bits: p.bits || [], rings: [], t, rec: G.rec, lastTick: G.lastTick }; headAcc = p.head; this.due -= this.d; this.d = p.d; },
   impact() { Snd.hush(false); Snd.play('crash'); trauma = Math.max(trauma, .8); kickCam(0, -5); sqv -= 4; buzz([60, 40, 80]); this.d += this.acc; this.due = 0; }, // le choc se ressent une seconde fois, à l'envers
   play(raw) {
     this.slide(0); if ((this.snd += raw) > 1.15) { this.snd = 0; Snd.play('rewind'); }

@@ -102,7 +102,11 @@ uniform float uWheelTravel,uRider; attribute vec3 aWheel; attribute vec3 iP,iS,i
 varying vec3 vC,vK,vN,vO,vI; varying float vD,vS;
 mat3 rot(vec3 r){ vec3 s=sin(r),c=cos(r);
  return mat3(c.y,0.,-s.y, 0.,1.,0., s.y,0.,c.y)*mat3(1.,0.,0., 0.,c.x,s.x, 0.,-s.x,c.x)*mat3(c.z,s.z,0., -s.z,c.z,0., 0.,0.,1.); }
-void main(){ vec3 lp=position, ln=normal, ls=aSn; if(uWheelTravel>0. && aWheel.z>0. || aWheel.z<0.){ float a=aWheel.z<0.?-aWheel.z*uRider:-uWheelTravel/aWheel.z, c=cos(a), s=sin(a); mat2 W=mat2(c,s,-s,c); lp.yz=aWheel.xy+W*(lp.yz-aWheel.xy); ln.yz=W*ln.yz; ls.yz=W*ls.yz; } vO=lp*iS; mat3 R=rot(iR); vec3 p=R*vO+iP; vec3 is=sign(iS+1e-6)*max(abs(iS),vec3(.001)); vN=R*normalize(ln/is); vSn=R*normalize(ls/is);
+void main(){ vec3 lp=position, ln=normal, ls=aSn; if(uWheelTravel>0. && aWheel.z>0. || aWheel.z<0.){ float a=aWheel.z<0.?-aWheel.z*uRider:-uWheelTravel/aWheel.z, c=cos(a), s=sin(a); mat2 W=mat2(c,s,-s,c); lp.yz=aWheel.xy+W*(lp.yz-aWheel.xy); ln.yz=W*ln.yz; ls.yz=W*ls.yz; }
+ if(iD>1.){ float k=iD-1., f=clamp((-lp.z-.1)/2.2,0.,1.); // épave : roues avant et aileron arrachés, avant écrasé ; le pilote (aWheel.z<0) reste entier
+  if(aWheel.z>0. && aWheel.y<0. || aWheel.z==0. && lp.y>.93 && lp.z>1.6) lp=vec3(0.,.5,1.);
+  else if(aWheel.z==0.) lp+=k*f*vec3(.16*sin(lp.z*9.)+.1*lp.x,.2*sin(lp.x*5.+lp.z*6.)+.14*f,.95+.28*sin(lp.x*4.+1.)); }
+ vO=lp*iS; mat3 R=rot(iR); vec3 p=R*vO+iP; vec3 is=sign(iS+1e-6)*max(abs(iS),vec3(.001)); vN=R*normalize(ln/is); vSn=R*normalize(ls/is);
  vD=-p.z; vC=color; vK=aK; vI=iC; vS=iD; gl_Position=projectionMatrix*viewMatrix*vec4(bend(p),1.); }`;
 
 const solidMat = new THREE.ShaderMaterial({
@@ -507,6 +511,8 @@ function mangaRock(){
   return g;
 }
 const mangaPanel = () => { const g = new Geo(); mangaOval(g, 0, 0, 0, .68, .16, .75, inkDark); return g; }, mangaRim = () => { const g = new Geo(); mangaWheel(g, 0, 0, 0, .42, .32); return g; };
+// Pièces arrachées au joueur dans un accident à très haute vitesse : capot à bandes orange, aileron
+const hoodGeo = () => { const g = new Geo(); mangaOval(g, 0, 0, 0, .8, .06, .7, inkWhite); for (const s of [-1, 1]) mangaOval(g, s * .15, .02, 0, .1, .06, .69, R_, { e: 1 }); return g; }, wingGeo = () => { const g = new Geo(); mangaOval(g, 0, 0, 0, 1.07, .05, .18, inkWhite); for (const s of [-1, 1]) mangaOval(g, s * 1.07, 0, 0, .04, .15, .2, inkWhite); return g; };
 // Véhicules spéciaux, obstacles et décor
 function liftGeo() { // camion-tremplin : plateau incliné et cabine
   const g = new Geo(), w = 2.5, a = 6.5, b = -5, h = 3.3, c = [.07, .06, .16], f = z => .05 + h * (a - z) / (a - b); g.quad([-w, .05, a], [w, .05, a], [w, f(b), b], [-w, f(b), b], c, { k: 2 }); g.quad([-w, .3, b], [w, .3, b], [w, f(b), b], [-w, f(b), b], c);
@@ -581,7 +587,7 @@ function seaGeo() { const g = new Geo(); for (let i = 0; i < 22; i++) for (let j
 function beamsGeo() { const g = new Geo(); for (const s of [-1, 1]) { mangaOval(g, s * .66, .6, -2.2, .25, .125, .1, inkDark, {}, 16, 1); for (const q of [-.09, .09]) mangaOval(g, s * .66 + q, .6, -2.27, .085, .085, .06, inkWhite, {}, 12, 1); } return g; } // phares, seulement quand on voit la voiture de face
 function pairGeo() { const g = new Geo(); for (const s of [-1, 1]) { mangaOval(g, s * .27, 1.07, 1.24, .1, .1, .12, inkWhite, {}, 14, 1); mangaOval(g, s * .27, .93, 1.42, .19, .05, .1, inkWhite, {}, 14); } mangaOval(g, .27, .975, 1.4, .13, .035, .12, R_, { e: 1 }, 14); return g; } // deux silhouettes derrière la lunette arrière
 const P = {
-  shadow: new Pool(haloGeo(), 60, shadowMat), wheel: new Pool(mangaRim(), 60), panel: new Pool(mangaPanel(), 60), blast: new Pool(blastGeo(), 8, addMat),
+  shadow: new Pool(haloGeo(), 60, shadowMat), wheel: new Pool(mangaRim(), 60), panel: new Pool(mangaPanel(), 60), hood: new Pool(hoodGeo(), 1), wing: new Pool(wingGeo(), 1), blast: new Pool(blastGeo(), 8, addMat),
   palm: new Pool(mangaPalm(), 40, solidMat, true), tower: new Pool(towerGeo(), 90, solidMat, true), crystal: new Pool(mangaCrystal(), 44, solidMat, true), ring: new Pool(ringGeo(), 34, solidMat, true), pole: new Pool(poleGeo(), 26), post: new Pool(postGeo(), 90), board: new Pool(boardGeo(), 8, solidMat, true),
   sedan: new Pool(mangaCar(), 110), compact: new Pool(mangaCar(null, 1), 110), wagon: new Pool(mangaCar(null, 2), 110), truck: new Pool(mangaTruck(false), 36), tank: new Pool(mangaTruck(true), 6), bike: new Pool(mangaMoto(), 36),
   block: new Pool(blockGeo(), 40), rock: new Pool(mangaRock(), 130), hangar: new Pool(hangarGeo(), 1), thruster: new Pool(thrusterGeo(), 1), lift: new Pool(liftGeo(), 2), hole: new Pool(holeGeo(), 2), orb: new Pool(orbGeo(), 120), ramp: new Pool(rampGeo(), 4), pad: new Pool(padGeo(), 6),
@@ -590,7 +596,7 @@ const P = {
 Object.assign(P, { akari: new Pool(akariGeo(), 1), arm: new Pool(armGeo(), 1), shelter: new Pool(shelterGeo(), 2), neon: new Pool(neonGeo(), 2), dial: new Pool(dialGeo(), 1), signpost: new Pool(signpostGeo(), 1), bouquet: new Pool(bouquetGeo(), 3), lamp: new Pool(lampGeo(), 1), sea: new Pool(seaGeo(), 1), pair: new Pool(pairGeo(), 1), beams: new Pool(beamsGeo(), 1) });
 const carPools = CARS.map(c => new Pool((c.moto ? mangaMoto : mangaCar)(c), 2)); // le joueur, et l'épave de la Story
 // Rôle de chaque objet pour l'encrage : le joueur vaut 1, le décor 0
-const ROLE = { akari: .95, arm: .95, shelter: .95, neon: .95, dial: .95, signpost: .95, bouquet: .95, lamp: .95, pair: .95, beams: 1, thruster: .95, orb: .7, pad: .7, block: .6, hole: .59, rock: .54, tank: .52, sedan: .5, compact: .5, wagon: .5, truck: .5, bike: .5, hangar: .52, lift: .5, ramp: .5, wheel: .45, panel: .45 };
+const ROLE = { akari: .95, arm: .95, shelter: .95, neon: .95, dial: .95, signpost: .95, bouquet: .95, lamp: .95, pair: .95, beams: 1, hood: 1, wing: 1, thruster: .95, orb: .7, pad: .7, block: .6, hole: .59, rock: .54, tank: .52, sedan: .5, compact: .5, wagon: .5, truck: .5, bike: .5, hangar: .52, lift: .5, ramp: .5, wheel: .45, panel: .45 };
 for (const [p, role] of [...carPools.map(p => [p, 1]), ...Object.keys(P).map(k => [P[k], ROLE[k] || 0])]) if (p.m.material === solidMat) p.m.onBeforeRender = () => { U.uInk.value = role; solidMat.uniformsNeedUpdate = true; };
 // ---- Boules de feu : panneaux face caméra, aplats découpés comme peints image par image ; le feu refroidit en fumée
 const FIRE = { max: 56, n: 0 };

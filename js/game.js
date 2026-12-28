@@ -54,7 +54,7 @@ const shuffle = (a, r) => { for (let i = a.length - 1; i > 0; i--) { const j = M
 
 function newGame(demo, D = null, rush = false, story = false) {
   G = { story, s: 40, x: 0, tx: 0, vx: 0, y: 0, vy: 0, v: demo ? 34 : 48, t: 28, score: 0, combo: 0, comboT: 0, comboM: 4, pool: 0, acts: [], dog: 0, dg: 0, dgR: 0, jr: false, fury: 15, furyN: 15, hx: 0, smashRow: 0, bestPool: 0, maxCombo: 0, mult: 1, energy: 45, boost: false, boostT: 0, latch: false, free: 0, pad: 0, inv: 0, pw: { magnet: 0, hyper: 0, shield: false }, cars: [], items: [], fx: [], bits: [], rings: [], nextRow: 0, nextItem: 260, nextPow: 620, nextRamp: 1050, nextPad: 480, lastPow: '',
-    cp: 0, cpS: [], z: 0, risk: false, side: 0, path: 1, route: [0], opt: null, J: null, sw: null, sp: null, hang: null, thr: 0, fly: null, liftS: 0, liftK: 'lift', seed: Math.floor(Math.random() * 2 ** 31), st: { near: 0, cps: 0, orbs: 0, maxMult: 1, jumps: 0, smash: 0, dist: 0, top: 0, clean: 0, extr: 0, perf: 0 }, cleanS: 40, hitN: 0, near0: 0, perf: 0, mg: 0, sideL: -9, sideR: -9, duo: null, duoN: 0, duoAt: -99, safe: 0, dead: 0, fall: 0, steer: 0, roll: 0, spin: 0, wh: 0, wa: 0, wv: 0, whK: false, chain: 0, chainT: 0, rec: false, demo, coast: false, lastTick: 9, hintT: 0, ramp: null };
+    cp: 0, cpS: [], z: 0, risk: false, side: 0, path: 1, route: [0], opt: null, J: null, sw: null, sp: null, hang: null, thr: 0, fly: null, liftS: 0, liftK: 'lift', seed: Math.floor(Math.random() * 2 ** 31), st: { near: 0, cps: 0, orbs: 0, maxMult: 1, jumps: 0, smash: 0, dist: 0, top: 0, clean: 0, extr: 0, perf: 0 }, cleanS: 40, hitN: 0, near0: 0, perf: 0, mg: 0, sideL: -9, sideR: -9, duo: null, duoN: 0, duoAt: -99, safe: 0, dead: 0, crush: 0, fall: 0, steer: 0, roll: 0, spin: 0, wh: 0, wa: 0, wv: 0, whK: false, chain: 0, chainT: 0, rec: false, demo, coast: false, lastTick: 9, hintT: 0, ramp: null };
   if (!demo) G.t = !D && S.runs < 3 ? 26 : 20; // les trois premières courses démarrent plus doucement
   if (story) G.clues = Story.plan();
   if (D) { G.daily = D; G.seed = D.seed; G.z = D.z; G.route = [D.z]; seed = D.bend; }
@@ -305,6 +305,20 @@ function ram(c) { // l'obstacle vole, mais la voiture paie en vitesse et retombe
   if (c.k !== 'bike') { G.boostT = 0; G.latch = false; G.pad = 0; G.energy = Math.max(0, G.energy - RAM.cost); Snd.play('bump'); lag = -.6; sqv -= 5; }
 }
 
+// Accident à très haute vitesse (#63) : v = seuil en m/s (150 km/h affichés), keep = part de vitesse gardée ; en dessous, l'accident ordinaire
+const WRECK = { v: 94, keep: .24 };
+function wreck(c) { // l'élan s'arrête net, la voiture se plie et perd ses pièces devant elle ; le reste vient de crash()
+  const g = G, v = g.v, side = Math.sign(c.x - g.x) || 1; g.v *= WRECK.keep; g.crush = .2; g.vy = moto() ? 3 : 5;
+  boom(c.x, 1, c.s + 1, v * .5, 2, [1, 1, 1]); bits(g.x, .7, g.s + 3, v * .42, 16, 9, [1, 1, 1]);
+  const piece = (k, x, z, vx, vy, f) => g.bits.push({ k, x: g.x + x, y: 1, s: g.s + 3, v: v * f, vx, vy, a: 0, b: 0, ra: 7 * side, rb: 5, z, c: WHITE, l: 3.5 });
+  for (const q of moto() ? [0] : [-1, 1]) piece('wheel', q * .95, 1.7, q * 5 - side * 2, 11 + q * 2, .5 + q * .05); if (!moto()) { piece('hood', 0, 1.8, -side * 3, 15, .46); piece('wing', 0, 1.8, side * 4, 12, .4); }
+  g.rings.push({ x: g.x, s: g.s + 2, v: v * .3, t: 0, d: .5, r: 16, k: 0 }); GFX.dgT = 0; const wide = innerWidth > innerHeight; sfx('act', 'ドガァァン', 50 + side * (wide ? 30 : 16), wide ? 52 : 40, side * 7, true, 1100); // sous la consigne de rembobinage
+  Snd.play('wreck');
+}
+function wreckStep(d) { // l'épave se plie, retombe et finit en travers, moteur en feu
+  const g = G; g.crush += (1 - g.crush) * (1 - Math.exp(-d * 24)); g.y = Math.max(0, g.y + g.vy * d); g.vy -= 24 * d; g.spin += Math.sign(g.spin) * g.v * .05 * d;
+  if (Math.random() < d * 9) fire(g.x + Math.random() - .5, .9, g.s + 1.5, g.v, .8, .45);
+}
 function crash(c) {
   if (c.jam && (G.rush || G.dg > 0)) return blast(c);
   if (G.pw.hyper > 0 || G.pw.shield || moto() && G.boostT > 0 && c.k === 'bike') {
@@ -312,8 +326,8 @@ function crash(c) {
     G.st.smash++; G.smashRow++; if (G.pw.hyper > 0 && !(G.dg > 0) && G.hx < 2.5) { G.pw.hyper += .35; G.hx += .35; } act(G.smashRow > 2 ? 'Carnage' : 'Pulvérisé', 200 + Math.min(G.smashRow, 10) * 60, 1, '#fff07a'); shatter(c); return;
   }
   if (RAM.keep[c.k] && (ramReady() || !moto() && G.boostT > 0 && c.k === 'bike')) return ram(c);
-  ono('ドガァン', c.x, 2.2, -4, 1.4); launch(c, 1); G.v = Math.max(42, G.v * .42); G.boostT = 0; G.boost = G.latch = false; G.spin = (Math.random() < .5 ? -1 : 1) * .9; lose();
-  bits(c.x, .8, c.s, G.v * .9, 12, 8, c.c || [.6, .6, .65]); fire(c.x, 1, c.s, G.v * .9, 2, .7, 1, 0, 3); fire(c.x, 1, c.s, G.v * .9, 2.2, .45); kickCam(-(Math.sign(c.x - G.x) || 1) * 8, -5); lastSlo = -9; slowmo(.7); feel(1, .13, 0); Snd.slam(1.3, 220); lag = -1.2; sqv -= 5; Snd.play('crash'); buzz([60, 40, 80]); 
+  const hard = G.v >= WRECK.v; if (!hard) ono('ドガァン', c.x, 2.2, -4, 1.4); launch(c, 1); if (hard) wreck(c); else G.v = Math.max(42, G.v * .42); G.boostT = 0; G.boost = G.latch = false; G.spin = (Math.random() < .5 ? -1 : 1) * .9; lose();
+  bits(c.x, .8, c.s, G.v * .9, 12, 8, c.c || [.6, .6, .65]); fire(c.x, 1, c.s, G.v * .9, 2, .7, 1, 0, 3); fire(c.x, 1, c.s, G.v * .9, 2.2, .45); kickCam(-(Math.sign(c.x - G.x) || 1) * 8, -5); lastSlo = -9; slowmo(hard ? 1.2 : .7); feel(1, hard ? .22 : .13, 0); Snd.slam(hard ? 2 : 1.3, 220); lag = -1.2; sqv -= 5; Snd.play('crash'); buzz(hard ? [120, 40, 90, 40, 60] : [60, 40, 80]);
   G.dead = Math.sign(G.x - c.x) || 1; Rew.hurt(); Snd.hush(true); if (G.story) Story.hushVoice(); // une seule vie, en voiture comme à moto : seul le rembobinage défait l'accident
 }
 function launch(c, p) { c.fly = { vx: (c.x - G.x) * 5 + (Math.random() - .5) * 8, vy: 9 * p + Math.random() * 4, rx: Math.random() * 7 - 3.5, rz: Math.random() * 9 - 4.5, y: 0, a: 0, b: 0 }; c.v = G.v * 1.12 + 12; c.done = true; c.jam = false; }
@@ -549,13 +563,13 @@ function draw(rdt) {
   for (const o of g.bits) { const z = g.s - o.s, k = o.z * .56 * Math.min(1, o.l * 3); if (z < -2.5) P[o.k].add(o.x, o.y, z, k, k, k, o.a, o.b, 0, o.c); }
   for (const o of g.rings) { const e = (1 - Math.pow(1 - o.t, 2.4)) * o.r; P.blast.add(o.x, .12, g.s - o.s, e, 1, e, 0, 0, 0, [1, 1, 1], -2); }
   // Voiture du joueur
-  const M = car.moto, roll = M ? clamp(-sway * .042, -1, 1) + g.fall : clamp(sway * .0075 - g.steer * .003, -.22, .22), yaw = (M ? clamp(-Math.atan2(g.steer, g.v), -.42, .42) : clamp(-g.steer * .0095 - (g.steer - sway) * .01, -.34, .34)) + g.spin, pit = g.y > 0 ? clamp(g.vy * .018, -.2, .28) : clamp((baseV(g.cp) - g.v) * -.0008, -.02, .035), Y = g.y + .03 + Math.sin(t * 38) * .006 + (g.y > 0 || g.demo ? 0 : (Math.sin(g.s * .21) * .014 + Math.sin(g.s * .083) * .018) * clamp(g.v / 90, 0, 1)) + (g.sp ? .75 + Math.sin(t * 2.4) * .22 : 0), bl = g.inv > 0 && g.inv < 1.4 && Math.sin(DUR.t * 40) > .3 && !g.pw.shield && !g.hang && !g.fly && mode === 'run';
+  const M = car.moto, roll = M ? clamp(-sway * .042, -1, 1) + g.fall : clamp(sway * .0075 - g.steer * .003, -.22, .22), yaw = (M ? clamp(-Math.atan2(g.steer, g.v), -.42, .42) : clamp(-g.steer * .0095 - (g.steer - sway) * .01, -.34, .34)) + g.spin, pit = g.y > 0 ? clamp(g.vy * .018, -.2, .28) : clamp((baseV(g.cp) - g.v) * -.0008, -.02, .035) - g.crush * .06, Y = g.y + .03 + Math.sin(t * 38) * .006 + (g.y > 0 || g.demo ? 0 : (Math.sin(g.s * .21) * .014 + Math.sin(g.s * .083) * .018) * clamp(g.v / 90, 0, 1)) + (g.sp ? .75 + Math.sin(t * 2.4) * .22 : 0), bl = g.inv > 0 && g.inv < 1.4 && Math.sin(DUR.t * 40) > .3 && !g.pw.shield && !g.hang && !g.fly && mode === 'run';
   const wy = M ? g.wa * .6 : 0, tip = (y, z) => [.42 + (y - .42) * Math.cos(wy) - (z - 1) * Math.sin(wy), 1 + (y - .42) * Math.sin(wy) + (z - 1) * Math.cos(wy)], [wY, wZ] = tip(0, 0); U.uRider.value = M ? g.wa * .26 : 0; // wheelie : tout pivote autour du moyeu arrière, le pilote se redresse
-  if (!bl) carPools[carI].add(g.x, Y + wY, wZ, 1 - sq * .35, 1 + sq, 1 - sq * .5 + wheelie * .06, pit + wheelie * .085 + wy, yaw, roll + lean, WHITE);
+  if (!bl) carPools[carI].add(g.x, Y + wY, wZ, 1 - sq * .35, 1 + sq, 1 - sq * .5 + wheelie * .06, pit + wheelie * .085 + wy, yaw, roll + lean, WHITE, 1 + g.crush);
   if (g.thr > 0) { P.thruster.add(g.x, Y + (M ? .12 : 0) + (1 - clamp(g.thr * 60, 0, 1)) * 2, 0, 1, 1, 1, pit + wheelie * .085, yaw, roll + lean, WHITE); if (g.thr > .02) for (const [x, y, r] of [[0, 1.22, .3], [-1.32, .72, .22], [1.32, .72, .22]]) P.flame.add(g.x + x * Math.cos(yaw) + 2.5 * Math.sin(yaw), Y + y, 2.45 - x * Math.sin(yaw), r, r, g.thr * (x ? 3.4 : 4.6) * (.8 + Math.random() * .4), 0, yaw, 0, x ? WHITE : RED, 1); }
   P.shadow.add(g.x, .045, .5 + g.y * .3, (M ? .8 : 1.65) + g.y * .35, 1, (M ? 2.1 : 3.3) + g.y * .4, 0, yaw, 0, [0, 0, 0], .95 / (1 + g.y * .5));
   const cs = Math.cos(yaw), sn = Math.sin(yaw), fl = (fast ? 2.4 + Math.random() * .9 : .5 + Math.random() * .2) * (g.coast ? 0 : 1), fr = (fast ? (M ? .13 : .2) : M ? .08 : .12) * .58;
-  for (const q of [-1, 1]) { const lx = q * (M ? .2 : .3), [fy, bz] = M ? tip(.6, 1.46) : [.48, 2.25], dx_ = M ? -Math.sin(roll + lean) * .6 : 0, px = g.x + lx * cs + bz * sn + dx_, pz = -lx * sn + bz * cs; if (fl > 0) P.flame.add(px, Y + (M ? fy * Math.cos(roll) + lx * Math.sin(roll) : fy), pz, fr, fr, fl, 0, yaw, 0, fast ? RED : WHITE, 1); const tx = q * (M ? .1 : .95), [ty, tz] = M ? tip(1.12, 1.42) : [0, 2.2], qx = g.x + tx * cs + tz * sn - (M ? Math.sin(roll + lean) * 1.12 : 0); P.trail.add(qx, Y + (M ? ty * Math.cos(roll) : .66 - q * roll * .9), tz * cs - tx * sn, .025, 1, fast ? 9 : clamp(g.v * .045, .5, 4), 0, yaw * .8 + clamp(g.steer * -.006, -.2, .2), 0, RED, fast ? 1 : .6); }
+  if (!g.crush) for (const q of [-1, 1]) { const lx = q * (M ? .2 : .3), [fy, bz] = M ? tip(.6, 1.46) : [.48, 2.25], dx_ = M ? -Math.sin(roll + lean) * .6 : 0, px = g.x + lx * cs + bz * sn + dx_, pz = -lx * sn + bz * cs; if (fl > 0) P.flame.add(px, Y + (M ? fy * Math.cos(roll) + lx * Math.sin(roll) : fy), pz, fr, fr, fl, 0, yaw, 0, fast ? RED : WHITE, 1); const tx = q * (M ? .1 : .95), [ty, tz] = M ? tip(1.12, 1.42) : [0, 2.2], qx = g.x + tx * cs + tz * sn - (M ? Math.sin(roll + lean) * 1.12 : 0); P.trail.add(qx, Y + (M ? ty * Math.cos(roll) : .66 - q * roll * .9), tz * cs - tx * sn, .025, 1, fast ? 9 : clamp(g.v * .045, .5, 4), 0, yaw * .8 + clamp(g.steer * -.006, -.2, .2), 0, RED, fast ? 1 : .6); }
   if (g.pw.shield) P.shell.add(g.x, Y - .1, 0, 1.75, 1.7, 3, 0, t * .8, 0, WHITE, -1);
   if (g.sp) P.shadow.n = 0; // pas de sol, donc pas d'ombre
   for (const k in P) P[k].end(); for (const p of carPools) p.end();
@@ -700,7 +714,7 @@ function tick(raw, now = performance.now()) {
   const cam = sloT > 0 ? 1 - .8 * Math.pow(sloT / sloD, .6) : 1; sloT = Math.max(0, sloT - (now < stopUntil ? 0 : raw));
   const dt = raw * (now < stopUntil ? .04 : Math.min(cam, duoF)); // arrêt sur image, puis ralenti qui se relâche
   if (mode === 'count') countdown(raw);
-  if (Rew.on) Rew.play(raw); else if (mode !== 'over' && !G.dead) { let r = dt; while (r > .0001) { const h = Math.min(r, 1 / 60); step(h); r -= h; if (mode === 'over' || G.dead) break; } } else { if (mode === 'run' && (Rew.wait -= raw) <= 0) over(); const d = mode === 'run' ? dt : raw; G.v *= Math.exp(-d * 2); G.s = Math.min(G.s + G.v * d, G.cpS[G.cp] - 4); if (G.dead) { G.fall += (-G.dead * 1.45 - G.fall) * (1 - Math.exp(-d * 8)); G.wa *= Math.exp(-d * 6); traffic(d, 0); } U.uS.value = G.s; buildPath(); stepFx(d); if (mode === 'run') Rew.recWreck(d); }
+  if (Rew.on) Rew.play(raw); else if (mode !== 'over' && !G.dead) { let r = dt; while (r > .0001) { const h = Math.min(r, 1 / 60); step(h); r -= h; if (mode === 'over' || G.dead) break; } } else { if (mode === 'run' && (Rew.wait -= raw) <= 0) over(); const d = mode === 'run' ? dt : raw; G.v *= Math.exp(-d * 2); G.s = Math.min(G.s + G.v * d, G.cpS[G.cp] - 4); if (G.dead) { G.fall += (-G.dead * 1.45 - G.fall) * (1 - Math.exp(-d * 8)); G.wa *= Math.exp(-d * 6); traffic(d, 0); if (G.crush) wreckStep(d); } U.uS.value = G.s; buildPath(); stepFx(d); if (mode === 'run') Rew.recWreck(d); }
   if (mode === 'run') { Snd.lvl = G.boost || G.pw.hyper > 0 ? 1.6 : G.mult >= 3 ? 1.2 : 1; Snd.lead = G.pw.hyper > 0 ? 2 : G.mult >= 4 ? 1 : 0; }
   Snd.power(mode === 'run' && G.dg > 0 && !Rew.on, G.dog > 0);
   if (mode === 'run' || mode === 'count') { hud(); Snd.drive(G.v, G.boost || G.pw.hyper > 0, G.sc?.st !== 'hit', G.skid || 0, G.y > .5); }
