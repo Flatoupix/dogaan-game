@@ -53,7 +53,7 @@ if (typeof document !== 'undefined') window.DogaanTrailer = mountTrailer(documen
     const stop = new AbortController(); let blob = null;
     // Une image plus tard : la WebView connaît alors sa taille. En entier, comme les musiques : la lecture ne dépend plus du réseau.
     const url = new Promise(r => requestAnimationFrame(r))
-      .then(() => fetch(`js/assets/trailer/${innerWidth > innerHeight ? 'paysage' : 'portrait'}-${document.documentElement.lang}.mp4`, { signal: stop.signal }))
+      .then(() => fetch(`js/assets/trailer/${innerWidth > innerHeight ? 'paysage' : 'portrait'}.mp4`, { signal: stop.signal }))
       .then(r => { if (!r.ok) throw r.status; return r.blob(); }).then(b => blob = URL.createObjectURL(b));
     return { url, cancel() { stop.abort(); if (blob) URL.revokeObjectURL(blob); } };
   },
