@@ -390,7 +390,7 @@ body.ko:is([data-mode=run],[data-mode=tuto])::after{content:"";position:fixed;in
 @media(orientation:landscape) and (max-height:480px){#feed{--t:9px;right:calc(100px + var(--sar));width:calc(50% - 193px - var(--sar))}#hud:has(#voix.go) #feed{--d:77px}#hud:has(#voix.go.toki) #feed{--d:97px}}
 #feed :is(#big,#word,#banked):not(.go),#feed #jam:not(.on){display:none}
 #big{font-size:clamp(21px,5.6vmin,32px)}#big small{display:block;font-size:max(.6em,15px);margin-top:4px}
-#jam b{display:block;font-size:clamp(38px,10vmin,56px)}#jam span{font-size:15px}
+#jam b{display:block;font-size:clamp(38px,10vmin,56px);transform-origin:100% 50%}#jam span{font-size:15px}
 #word{font-size:clamp(20px,5.4vmin,30px)}#banked{font-size:calc(clamp(20px,5.2vmin,28px)*var(--z,1))}
 #pops{display:contents}#pops div{font-size:clamp(17px,4.6vmin,25px)}#pops .bad{color:var(--pink)!important}#pops div:not(.bad){color:inherit!important}
 #feed :is(.go,#pops div){animation:msg 1.1s ease-out both}#feed #big.go{animation-duration:1.8s}
