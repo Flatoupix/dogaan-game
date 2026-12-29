@@ -18,7 +18,7 @@ const Tuto = {
   ],
   due: id => Array.isArray(S.tuto) && !S.tuto.includes(id),
   check() { // après chaque image de course
-    const g = G; if (!Array.isArray(S.tuto) || mode !== 'run' || Rew.on || Rew.ask || g.sc || g.coast || g.fly || g.hang) return; if (clock < this.at) this.at = -9;
+    const g = G; if (!Array.isArray(S.tuto) || mode !== 'run' || Rew.on || Rew.ask || g.sc || g.coast || g.fly || g.hang || g.wr) return; if (clock < this.at) this.at = -9;
     const c = this.CARDS.find(c => this.due(c.id) && (!g.dead || c.id === 'rew') && (!g.rush || c.id === 'steer') && (c.now || clock - this.at > 2) && c.when(g)); if (!c) return;
     S.tuto.push(c.id); save(); this.at = clock; this.t0 = performance.now(); Snd.play('ui'); Snd.drive(0, false, false); this.show(c.title, c.text(device === 'key'), c.spot); setMode('tuto');
   },

@@ -181,6 +181,12 @@ const shadowMat = new THREE.ShaderMaterial({ uniforms: U, side: THREE.DoubleSide
   fragmentShader: `varying vec3 vK; varying float vS; void main(){ float a=vK.x;
   gl_FragColor=vec4(0.,0.,0.,step(.22,a));
 }` });
+// Façade (#56), réglages et repère ; les règles sont dans js/game.js
+// from, pick = place après la porte ; ramp = longueur du tremplin ; time = durée visée sur la façade (s) ; edge = où le tremplin prend la voiture ; x = plan de la façade ; mid, h = milieu du tremplin et du passage ; w = marge pour monter et descendre ; out = retour (s)
+const WALL = { from: 330, pick: 110, ramp: 40, time: 4, edge: 5.6, x: 13.6, mid: 8.6, h: 7.5, w: 4, out: .5, slow: 1.1, pts: 1500 };
+// Repère du passage : m = 0 à plat sur la route, 1 sur la façade. Dans ce repère, x traverse la voie et y s'écarte de la paroi.
+function wallAt(q, k, out) { const m = k * k * (3 - 2 * k); return { x: q * lerp(WALL.mid, WALL.x, m), y: lerp(out ? 3 : 0, WALL.h, m), a: q * m * Math.PI / 2 }; }
+const POSE = { at: null }; // repère de la façade { x, y, a } : tant qu'il est posé, tout ce qu'on ajoute y est tourné
 class Pool {
   constructor(geo, max, mat = solidMat, far = false) {
     this.far = far; // le décor lointain reste visible au-delà de la porte
@@ -190,6 +196,7 @@ class Pool {
   }
   begin() { this.n = 0; }
   add(x, y, z, sx, sy, sz, rx, ry, rz, c, d = 1) {
+    const F = POSE.at; if (F) { const u = x, c_ = Math.cos(F.a), s_ = Math.sin(F.a); x = F.x + u * c_ - y * s_; y = F.y + u * s_ + y * c_; rz += F.a; }
     if (this.n >= this.max || !this.far && -z > U.uFk.value.x + 1) return; x += Math.sign(x) * forkW(-z) - U.uFk.value.w; const i = this.n++, j = i * 3, a = this.a;
     a.iP.array[j] = x; a.iP.array[j + 1] = y; a.iP.array[j + 2] = z; a.iS.array[j] = sx; a.iS.array[j + 1] = sy; a.iS.array[j + 2] = sz;
     a.iR.array[j] = rx; a.iR.array[j + 1] = ry; a.iR.array[j + 2] = rz; a.iC.array[j] = c[0]; a.iC.array[j + 1] = c[1]; a.iC.array[j + 2] = c[2]; a.iD.array[i] = d;
@@ -550,6 +557,10 @@ function postGeo() { const g = new Geo(); g.box(0, 0, 0, .16, 1.5, .16, [1, 1, 1
 function orbGeo() { const g = new Geo(), t = [0, .42, 0], b = [0, -.42, 0]; for (let i = 0; i < 4; i++) { const a = i / 4 * 6.283, c = (i + 1) / 4 * 6.283, A = [Math.cos(a) * .3, 0, Math.sin(a) * .3], B = [Math.cos(c) * .3, 0, Math.sin(c) * .3]; g.tri(A, B, t, [1, 1, 1], { t: .6, e: 1 }); g.tri(A, B, b, [1, 1, 1], { t: 1, e: .8 }); } return g; }
 function rampGeo() { const g = new Geo(), w = 2.3, l = 9, h = 1.9, c = [.06, .05, .14]; g.quad([-w, .02, l / 2], [w, .02, l / 2], [w, h, -l / 2], [-w, h, -l / 2], c, { k: 2 }); for (const s of [-1, 1]) { g.tri([s * w, 0, l / 2], [s * w, h, -l / 2], [s * w, 0, -l / 2], c); g.quad([s * w, .06, l / 2], [s * (w - .16), .06, l / 2], [s * (w - .16), h + .05, -l / 2], [s * w, h + .05, -l / 2], [1, 1, 1], { t: 1, e: 1 }); }
   for (let i = 0; i < 4; i++) { const f = z => .06 + h * (l / 2 - z) / l, z = 3.2 - i * 2; for (const s of [-1, 1]) g.quad([0, f(z - .9), z - .9], [0, f(z - .3), z - .3], [s * 1.5, f(z + .6), z + .6], [s * 1.5, f(z), z], [1, 1, 1], { t: 1, e: .9 }); } return g; }
+function sideGeo() { // tremplin de la façade : une bande qui se vrille de la route au mur, sur le repère de wallAt()
+  const g = new Geo(), N = 24, w = 2, F = Array.from({ length: N + 1 }, (_, i) => wallAt(1, i / N)), P_ = (i, u, up = 0) => { const f = F[Math.min(N, i)], c = Math.cos(f.a), s = Math.sin(f.a); return [f.x + u * c - (up - .1) * s, f.y + u * s + (up - .1) * c, -Math.min(N, i) * WALL.ramp / N]; };
+  for (let i = 0; i < N; i++) { g.quad(P_(i, -w), P_(i, w), P_(i + 1, w), P_(i + 1, -w), [.06, .05, .14], { k: 2 }); for (const s of [-1, 1]) g.quad(P_(i, s * w, .12), P_(i, s * (w - .5), .12), P_(i + 1, s * (w - .5), .12), P_(i + 1, s * w, .12), [1, 1, 1], { t: 1, e: 1 }); }
+  for (let i = 0; i < N - 2; i += 4) for (const s of [-1, 1]) g.quad(P_(i, s * 1.4, .12), P_(i + 1, s * 1.4, .12), P_(i + 2, 0, .12), P_(i + 1, 0, .12), [1, 1, 1], { t: 1, e: 1 }); return g; }
 function padGeo() { const g = new Geo(); for (let i = 0; i < 4; i++) { const z = 3.4 - i * 2.2; for (const s of [-1, 1]) g.quad([0, .05, z - 1.4], [0, .05, z - .5], [s * 1.7, .05, z + .7], [s * 1.7, .05, z - .2], [1, 1, 1], { t: 1, e: 1 }); } return g; }
 function boardGeo() { const g = new Geo(); g.box(0, 0, 0, .5, 7, .5, [.05, .04, .1]); g.box(0, 6.6, 0, 8.6, 4.6, .3, [.03, .03, .08]); for (const [x, y, w, h] of [[0, 6.55, 8.7, .12], [0, 11.1, 8.7, .12], [-4.3, 6.6, .12, 4.6], [4.3, 6.6, .12, 4.6]]) g.box(x, y, .18, w, h, .1, [1, 1, 1], { t: 1, e: 1 });
   for (let i = 0; i < 4; i++) { const x = -2.4 + i * 1.6; g.quad([x - .7, 7.4, .2], [x, 7.4, .2], [x + .9, 8.85, .2], [x + .2, 8.85, .2], [1, .85, .3], { e: .9 }); g.quad([x + .2, 8.85, .2], [x + .9, 8.85, .2], [x, 10.3, .2], [x - .7, 10.3, .2], [1, .85, .3], { e: .9 }); } return g; }
@@ -590,7 +601,7 @@ function beamsGeo() { const g = new Geo(); for (const s of [-1, 1]) { mangaOval(
 function pairGeo() { const g = new Geo(); for (const s of [-1, 1]) { mangaOval(g, s * .27, 1.07, 1.24, .1, .1, .12, inkWhite, {}, 14, 1); mangaOval(g, s * .27, .93, 1.42, .19, .05, .1, inkWhite, {}, 14); } mangaOval(g, .27, .975, 1.4, .13, .035, .12, R_, { e: 1 }, 14); return g; } // deux silhouettes derrière la lunette arrière
 const P = {
   shadow: new Pool(haloGeo(), 60, shadowMat), wheel: new Pool(mangaRim(), 60), panel: new Pool(mangaPanel(), 60), hood: new Pool(hoodGeo(), 1), wing: new Pool(wingGeo(), 1), blast: new Pool(blastGeo(), 8, addMat),
-  palm: new Pool(mangaPalm(), 40, solidMat, true), tower: new Pool(towerGeo(), 90, solidMat, true), crystal: new Pool(mangaCrystal(), 44, solidMat, true), ring: new Pool(ringGeo(), 34, solidMat, true), pole: new Pool(poleGeo(), 26), post: new Pool(postGeo(), 90), board: new Pool(boardGeo(), 8, solidMat, true),
+  palm: new Pool(mangaPalm(), 40, solidMat, true), side: new Pool(sideGeo(), 1, solidMat, true), tower: new Pool(towerGeo(), 110, solidMat, true), crystal: new Pool(mangaCrystal(), 44, solidMat, true), ring: new Pool(ringGeo(), 34, solidMat, true), pole: new Pool(poleGeo(), 26), post: new Pool(postGeo(), 90), board: new Pool(boardGeo(), 8, solidMat, true),
   sedan: new Pool(mangaCar(), 110), compact: new Pool(mangaCar(null, 1), 110), wagon: new Pool(mangaCar(null, 2), 110), truck: new Pool(mangaTruck(false), 36), tank: new Pool(mangaTruck(true), 6), bike: new Pool(mangaMoto(), 36),
   block: new Pool(blockGeo(), 40), rock: new Pool(mangaRock(), 130), hangar: new Pool(hangarGeo(), 1), thruster: new Pool(thrusterGeo(), 1), lift: new Pool(liftGeo(), 2), hole: new Pool(holeGeo(), 2), orb: new Pool(orbGeo(), 120), ramp: new Pool(rampGeo(), 4), pad: new Pool(padGeo(), 6),
   turn: new Pool(turnGeo(), 24, addMat), flame: new Pool(flameGeo(), 14, addMat), trail: new Pool(trailGeo(), 6, addMat), shell: new Pool(shellGeo(), 1, addMat),
@@ -598,7 +609,7 @@ const P = {
 Object.assign(P, { akari: new Pool(akariGeo(), 1), arm: new Pool(armGeo(), 1), shelter: new Pool(shelterGeo(), 2), neon: new Pool(neonGeo(), 2), dial: new Pool(dialGeo(), 1), signpost: new Pool(signpostGeo(), 1), bouquet: new Pool(bouquetGeo(), 3), lamp: new Pool(lampGeo(), 1), sea: new Pool(seaGeo(), 1), pair: new Pool(pairGeo(), 1), beams: new Pool(beamsGeo(), 1) });
 const carPools = CARS.map(c => new Pool((c.moto ? mangaMoto : mangaCar)(c), 2)); // le joueur, et l'épave de la Story
 // Rôle de chaque objet pour l'encrage : le joueur vaut 1, le décor 0
-const ROLE = { akari: .95, arm: .95, shelter: .95, neon: .95, dial: .95, signpost: .95, bouquet: .95, lamp: .95, pair: .95, beams: 1, hood: 1, wing: 1, thruster: .95, orb: .7, pad: .7, block: .6, hole: .59, rock: .54, tank: .52, sedan: .5, compact: .5, wagon: .5, truck: .5, bike: .5, hangar: .52, lift: .5, ramp: .5, wheel: .45, panel: .45 };
+const ROLE = { akari: .95, arm: .95, shelter: .95, neon: .95, dial: .95, signpost: .95, bouquet: .95, lamp: .95, pair: .95, beams: 1, hood: 1, wing: 1, thruster: .95, orb: .7, pad: .7, block: .6, hole: .59, rock: .54, tank: .52, sedan: .5, compact: .5, wagon: .5, truck: .5, bike: .5, hangar: .52, lift: .5, ramp: .5, side: .59, wheel: .45, panel: .45 };
 for (const [p, role] of [...carPools.map(p => [p, 1]), ...Object.keys(P).map(k => [P[k], ROLE[k] || 0])]) if (p.m.material === solidMat) p.m.onBeforeRender = () => { U.uInk.value = role; solidMat.uniformsNeedUpdate = true; };
 // ---- Boules de feu : panneaux face caméra, aplats découpés comme peints image par image ; le feu refroidit en fumée
 const FIRE = { max: 56, n: 0 };
