@@ -40,6 +40,40 @@ const EN = {
   "Garage et missions": "Garage & missions",
   "Garage et modes": "Garage & modes",
   "Reprendre": "Resume",
+  "Benchmark": "Benchmark",
+  "Préparation…": "Preparing…",
+  "Scène du benchmark": "Benchmark scene",
+  "Annuler": "Cancel",
+  "Profil": "Profile",
+  "Médiane (ms)": "Median (ms)",
+  "Saccades > 50 ms": "Stutters > 50 ms",
+  "Résolution médiane": "Median resolution",
+  "Min – max": "Min – max",
+  "Exporter JSON": "Export JSON",
+  "Résultats du benchmark": "Benchmark results",
+  "incomplet": "incomplete",
+  "Mesure partielle · profil conseillé : {profil}": "Partial measurement · recommended profile: {profil}",
+  "Profil conseillé : {profil}": "Recommended profile: {profil}",
+  "Mesure incomplète : relance le benchmark.": "Incomplete measurement: run the benchmark again.",
+  "Le benchmark n’a pas pu démarrer.": "The benchmark could not start.",
+  "Benchmark interrompu. Relance-le pour comparer les profils.": "Benchmark interrupted. Run it again to compare profiles.",
+  "{profil} · {n}/3": "{profil} · {n}/3",
+  "Résultats JSON copiés.": "JSON results copied.",
+  "Raccourcis clavier": "Keyboard shortcuts",
+  "Gauche": "Left",
+  "Droite": "Right",
+  "Réinitialiser": "Reset",
+  "Appuie sur une touche pour {action}": "Press a key for {action}",
+  "Touche réservée ou non prise en charge": "Reserved or unsupported key",
+  "Déjà utilisée : {action}": "Already assigned: {action}",
+  "Maintiens {key} pour rembobiner": "Hold {key} to rewind",
+  "Maintiens {key} : tu reviens avant l’accident.": "Hold {key} to go back to before the crash.",
+  "Touche {key} : le temps ralentit, faufile-toi au plus près. Rappuie pour l’arrêter.": "Press {key} to slow down time and squeeze through. Press again to stop.",
+  "Rester à ×8 l’a chargé. Touche {key} : tout explose autour de toi.": "Staying at ×8 charged it. Press {key} to blow up everything around you.",
+  "Maintiens {key}. Les frôlements le rechargent.": "Hold {key}. Near misses recharge it.",
+  "Maintiens {key} : plus vite, mais moins précis.": "Hold {key} for more speed and less control.",
+  "{left} / {right} pour diriger. Raccourcis modifiables dans les options.": "{left} / {right} to steer. Change shortcuts in the options.",
+  "Touche {key}": "Press {key}",
   "Flèches": "Arrow keys",
   "Diriger": "Steer",
   "Espace": "Space",
@@ -385,6 +419,7 @@ const Language = (() => {
   const labels = [...document.querySelectorAll('[aria-label]')].map(e => [e, e.getAttribute('aria-label')]);
   const texts = [...document.querySelectorAll('[data-i18n]')].map(e => [e, e.textContent]);
   function initial() {
+    if (typeof Benchmark !== 'undefined' && Benchmark.enfant) return Benchmark.langue;
     try {
       const saved = localStorage.getItem(key);
       if (saved === 'en' || saved === 'fr') return saved;
@@ -398,7 +433,7 @@ const Language = (() => {
   }
   function set(lang) {
     document.documentElement.lang = lang;
-    try { localStorage.setItem(key, lang); } catch { }
+    try { if (typeof Benchmark === 'undefined' || !Benchmark.enfant) localStorage.setItem(key, lang); } catch { }
     for (const [e, fr] of texts) e.textContent = tr(fr);
     for (const [e, fr] of labels) e.setAttribute('aria-label', tr(fr));
     for (const b of document.querySelectorAll('[data-lang]')) b.setAttribute('aria-pressed', b.dataset.lang === lang);

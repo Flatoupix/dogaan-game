@@ -48,7 +48,7 @@ function mountTrailer(doc, { load, muted, next, after, cancelAfter }) {
   };
 }
 if (typeof module !== 'undefined' && module.exports) module.exports = { mountTrailer };
-if (typeof document !== 'undefined') window.DogaanTrailer = mountTrailer(document, {
+if (typeof document !== 'undefined' && (typeof Benchmark === 'undefined' || !Benchmark.enfant)) window.DogaanTrailer = mountTrailer(document, {
   load() {
     const stop = new AbortController(); let blob = null;
     // Une image plus tard : la WebView connaît alors sa taille. En entier, comme les musiques : la lecture ne dépend plus du réseau.

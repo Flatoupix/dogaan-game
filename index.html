@@ -38,11 +38,11 @@
   <div id="hint"></div>
   <div id="jauges"><div id="nrj"><span>Turbo</span><i></i></div><div id="temps"><span data-i18n>Temps</span><i></i></div></div>
 </div>
-<button id="boost" aria-label="Turbo"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle id="gauge" cx="60" cy="60" r="52" pathLength="100"/><path d="M68 24 38 66h20l-6 30 32-44H63z"/></svg><kbd data-i18n>Espace</kbd></button>
-<button id="dog" aria-label="Pouvoir DOGAAN"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle class="g" cx="60" cy="60" r="52" pathLength="100"/><text x="60" y="80" text-anchor="middle" lang="ja">ド</text></svg><b aria-hidden="true">DOGAAN</b><kbd>F</kbd></button>
-<button id="rew" aria-label="Rembobiner"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><path d="M58 34v52L22 60zM94 34v52L58 60z"/></svg><kbd>E</kbd></button>
-<button id="slo" aria-label="Ralenti"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><path d="M36 28h48v10L66 60l18 22v10H36V82l18-22-18-22z"/></svg><kbd>C</kbd></button>
-<button id="whl" aria-label="Wheelie" hidden><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><path d="M60 24 32 54h17v22h22V54h17zM34 84h52v9H34z"/></svg></button>
+<button id="boost" aria-label="Turbo"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle id="gauge" cx="60" cy="60" r="52" pathLength="100"/><path d="M68 24 38 66h20l-6 30 32-44H63z"/></svg><kbd>↑</kbd></button>
+<button id="dog" aria-label="Pouvoir DOGAAN"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle class="g" cx="60" cy="60" r="52" pathLength="100"/><text x="60" y="80" text-anchor="middle" lang="ja">ド</text></svg><b aria-hidden="true">DOGAAN</b><kbd>Espace</kbd></button>
+<button id="rew" aria-label="Rembobiner"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><path d="M58 34v52L22 60zM94 34v52L58 60z"/></svg><kbd>↓</kbd></button>
+<button id="slo" aria-label="Ralenti"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><path d="M36 28h48v10L66 60l18 22v10H36V82l18-22-18-22z"/></svg><kbd>F</kbd></button>
+<button id="whl" aria-label="Wheelie" hidden><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><path d="M60 24 32 54h17v22h22V54h17zM34 84h52v9H34z"/></svg><kbd>S</kbd></button>
 <button id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
 
 <section id="menu" class="screen">
@@ -62,7 +62,7 @@
     <button id="play" class="cta" data-i18n>Jouer</button>
     <div class="modes"><button id="daily" class="cta alt day"><b data-i18n>Défi du jour</b><span id="dayTxt"></span></button><button id="rush" class="cta alt day hot"><b data-i18n>Embouteillage</b><span id="rushTxt"></span></button></div>
     <div class="miss"><div class="row"><h3 id="missT">Missions</h3><span id="bank"></span></div><ul id="missions"></ul><div id="ups" class="ups"></div></div>
-    <div class="opts"><div class="languages" role="group" aria-label="Langue"><button data-lang="fr" lang="fr" aria-label="Français">FR</button><button data-lang="en" lang="en" aria-label="English">EN</button></div><button id="musicBtn" type="button" aria-pressed="true"></button><button id="sndBtn" type="button" aria-pressed="true"></button><button id="cmdBtn"></button><button id="hudBtn"></button><button id="gfxBtn"></button><button id="fullBtn"></button><button id="tutoBtn"></button><button id="pagesBtn" data-i18n>Planches</button><button id="duoBtn2"></button><button id="swipeBtn2" hidden></button></div>
+    <div class="opts"><div class="languages" role="group" aria-label="Langue"><button data-lang="fr" lang="fr" aria-label="Français">FR</button><button data-lang="en" lang="en" aria-label="English">EN</button></div><button id="musicBtn" type="button" aria-pressed="true"></button><button id="sndBtn" type="button" aria-pressed="true"></button><button id="cmdBtn"></button><button id="keyBtn" data-i18n>Raccourcis clavier</button><button id="hudBtn"></button><button id="gfxBtn"></button><button id="benchBtn" data-i18n>Benchmark</button><button id="fullBtn"></button><button id="tutoBtn"></button><button id="pagesBtn" data-i18n>Planches</button><button id="duoBtn2"></button><button id="swipeBtn2" hidden></button></div>
   </div>
   <small id="version"></small>
 </section>
@@ -85,7 +85,7 @@
 </section>
 
 <section id="pause" class="screen veil" hidden>
-  <div class="panel"><h2>Pause</h2><button id="resume" class="cta" data-i18n>Reprendre</button><div class="languages" role="group" aria-label="Langue"><button data-lang="fr" lang="fr" aria-label="Français">FR</button><button data-lang="en" lang="en" aria-label="English">EN</button></div><div class="opts"><button id="musicBtn2" type="button" aria-pressed="true"></button><button id="sndBtn2" type="button" aria-pressed="true"></button><button id="hudBtn2"></button><button id="gfxBtn2"></button><button id="fullBtn2"></button></div><div class="opts"><button id="tutoBtn2"></button><button id="cmdBtn2"></button><button id="swipeBtn" hidden></button></div><div class="opts"><button id="duoBtn"></button><button id="logBtn" data-i18n>Journal</button></div><dl class="keys"><dt data-i18n>Flèches</dt><dd data-i18n>Diriger</dd><dt data-i18n>Espace</dt><dd>Turbo</dd><dt>F</dt><dd>DOGAAN</dd><dt data-i18n>E maintenu</dt><dd data-i18n>Rembobiner</dd><dt>C</dt><dd data-i18n>Ralenti</dd><dt data-i18n>Échap</dt><dd>Pause</dd></dl><button id="quit" class="link" data-i18n>Abandonner la course</button></div>
+  <div class="panel"><h2>Pause</h2><button id="resume" class="cta" data-i18n>Reprendre</button><div class="languages" role="group" aria-label="Langue"><button data-lang="fr" lang="fr" aria-label="Français">FR</button><button data-lang="en" lang="en" aria-label="English">EN</button></div><div class="opts"><button id="musicBtn2" type="button" aria-pressed="true"></button><button id="sndBtn2" type="button" aria-pressed="true"></button><button id="hudBtn2"></button><button id="gfxBtn2"></button><button id="benchBtn2" data-i18n>Benchmark</button><button id="fullBtn2"></button></div><div class="opts"><button id="tutoBtn2"></button><button id="cmdBtn2"></button><button id="keyBtn2" data-i18n>Raccourcis clavier</button><button id="swipeBtn" hidden></button></div><div class="opts"><button id="duoBtn"></button><button id="logBtn" data-i18n>Journal</button></div><dl class="keys" id="keySummary"></dl><button id="quit" class="link" data-i18n>Abandonner la course</button></div>
 </section>
 <section id="log" class="screen veil" aria-label="Journal" hidden><div id="logs"></div><button id="logOk" class="cta" data-i18n>Retour</button></section>
 <button id="frein" hidden data-i18n>Freiner</button>
@@ -93,9 +93,29 @@
 <section id="fin" hidden><p><b id="finKmh">0</b> km/h</p><div><button id="goOn" class="cta" data-i18n>Continuer la route</button><button id="finMenu" class="cta alt">Garage</button></div></section>
 <div id="vig" hidden><img id="vigImg" alt="" draggable="false"><img id="cri" src="js/assets/histoire/dogaan.svg" alt="ドガーン" draggable="false" hidden><p id="vigTxt"></p><div id="vigEnd" hidden><b id="vigNew" data-i18n>Nouvelle planche</b><button id="vigAgain" class="cta" data-i18n>Rejouer</button><button id="vigNext" class="cta alt" data-i18n>Résultats</button></div></div>
 <section id="tuto" role="dialog" aria-modal="true" aria-labelledby="tutoT" aria-describedby="tutoP" hidden><i id="tutoSpot"></i><div class="case"><h2 id="tutoT"></h2><p id="tutoP"></p><button id="tutoOk" class="cta" data-i18n>Compris</button><div id="tutoAsk"><button id="tutoYes" class="cta" data-i18n>Oui</button><button id="tutoNo" class="cta" data-i18n>Non</button></div></div></section>
+<dialog id="benchmarkPanel" class="veil" aria-label="Benchmark">
+  <div id="benchView"></div>
+  <div id="benchRunning">
+    <div id="benchStatus"><b data-i18n>Benchmark</b><span id="benchProgress" role="status"></span><progress id="benchBar" max="1" value="0"></progress></div>
+    <button id="benchCancel" class="cta" data-i18n>Annuler</button>
+  </div>
+  <section id="benchResult" hidden>
+    <h2 id="benchResultTitle"></h2><p id="benchAdvice" role="status"></p>
+    <div id="benchTableWrap"><table><thead><tr><th data-i18n>Profil</th><th>FPS</th><th data-i18n>Médiane (ms)</th><th>p95 (ms)</th><th>p99 (ms)</th><th data-i18n>Saccades &gt; 50 ms</th><th data-i18n>Résolution médiane</th><th data-i18n>Min – max</th></tr></thead><tbody id="benchRows"></tbody></table></div>
+    <textarea id="benchJson" aria-label="JSON" readonly hidden></textarea>
+    <div class="keyActions"><button id="benchExport" class="link" data-i18n>Exporter JSON</button><button id="benchDone" class="cta" data-i18n>Retour</button></div>
+  </section>
+</dialog>
+<dialog id="keySettings" class="veil" aria-labelledby="keyTitle">
+  <h2 id="keyTitle" data-i18n>Raccourcis clavier</h2>
+  <div id="keyRows"></div>
+  <p id="keyStatus" role="status" aria-live="polite"></p>
+  <div class="keyActions"><button id="keyReset" class="link" data-i18n>Réinitialiser</button><button id="keyClose" class="cta" data-i18n>Retour</button></div>
+</dialog>
 <section id="privacyOverlay" role="dialog" aria-modal="true" aria-label="Vie privée" hidden><header><button id="privacyBack" type="button" data-i18n>Retour</button></header><div id="privacyBody"></div></section>
 <div id="fail" hidden><h2 data-i18n>Impossible d'afficher la 3D</h2><p data-i18n>Ce navigateur bloque WebGL. Essaie avec Chrome, Safari ou Firefox à jour.</p></div>
 
+<script src="js/benchmark.js"></script>
 <script src="js/version.js"></script>
 <script src="js/i18n.js"></script>
 <script src="js/title-screen.js"></script>
@@ -106,6 +126,7 @@
 <script src="js/engine.js"></script>
 <script src="js/audio.js"></script>
 <script src="js/double-tap.js"></script>
+<script src="js/clavier.js"></script>
 <script src="js/lettering.js"></script>
 <script src="js/histoire.js"></script>
 <script src="js/rembobinage.js"></script>

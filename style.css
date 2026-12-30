@@ -444,3 +444,50 @@ body:not(.few) #nrj,[data-mode=pause] #jauges{display:none}
 #privacyBody{min-height:0;flex:1;display:flex}
 #privacyBody iframe{width:100%;height:100%;border:0;flex:1;background:#1f2433}
 #pause .opts{flex-wrap:wrap;row-gap:0}
+
+/* Réglage clavier, hors course ; le défilement reste disponible sur un petit écran. */
+#keySettings{width:min(94vw,440px);max-width:94vw;max-height:88dvh;box-sizing:border-box;margin:auto;padding:16px 20px;gap:7px;place-items:stretch;color:var(--ink);background:var(--night);border:2px solid var(--ink)}
+#keySettings:not([open]){display:none}
+#keySettings::backdrop{background:#000b}
+#keyTitle{font-size:clamp(22px,6vw,32px);font-style:italic;text-align:center;margin:0 0 6px}
+#keyRows{display:grid;gap:3px}
+#keyRows>div{display:grid;grid-template-columns:1fr minmax(88px,auto);align-items:center;gap:10px;border-bottom:1px solid #ffffff35;font-weight:700}
+#keyRows button{padding:0 10px;border:1px solid var(--ink);min-height:44px;font-weight:900}
+#keyRows button[aria-pressed=true]{border:2px solid var(--pink);color:var(--pink)}
+#keyStatus{min-height:1.6em;font-size:14px;color:var(--pink);text-align:center;margin:0}
+.keyActions{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:center}.keyActions .cta{font-size:19px;min-height:44px}
+@media(max-height:500px) and (min-width:620px){
+  #keySettings{width:min(94vw,680px);padding:10px 16px;gap:4px}
+  #keyTitle{font-size:23px;margin-bottom:3px}
+  #keyRows{grid-template-columns:1fr 1fr;column-gap:20px}
+  #keyStatus{min-height:1.4em}
+}
+
+/* Banc d'essai : l'iframe remplit le même viewport que la course, sans double rendu. */
+.bench-child :is(#gamedaveSplash,#titleScreen,#trailer){display:none!important}
+#benchmarkPanel{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;box-sizing:border-box;margin:0;padding:0;border:0;background:var(--night);color:var(--ink);place-items:stretch}
+#benchmarkPanel:not([open]){display:none}
+#benchmarkPanel::backdrop{background:#000}
+#benchView,#benchFrame{position:absolute;inset:0;width:100%;height:100%;border:0;pointer-events:none}
+#benchRunning{position:absolute;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;align-items:center;padding:calc(10px + var(--sat)) 12px calc(22px + var(--sab));box-sizing:border-box}
+#benchStatus{background:var(--night);border:1px solid var(--ink);padding:6px 12px;display:grid;grid-template-columns:auto auto;gap:4px 12px;text-align:center}
+#benchStatus progress{grid-column:1/-1;width:100%;accent-color:var(--pink)}
+#benchCancel{pointer-events:auto;width:auto;min-width:140px;font-size:18px;min-height:44px;background:var(--night);border:2px solid var(--ink);color:var(--ink);padding-inline:24px}
+#benchResult{position:relative;align-self:safe center;justify-self:center;width:min(94vw,900px);max-height:92vh;max-height:92dvh;overflow:auto;box-sizing:border-box;padding:16px;background:var(--night);border:2px solid var(--ink);display:grid;gap:10px;text-align:center}
+#benchResultTitle{font-size:clamp(22px,6vw,32px);font-style:italic;margin:0}
+#benchAdvice{font-weight:700;color:var(--pink);margin:0}
+#benchTableWrap{overflow-x:auto}
+#benchRows td,#benchTableWrap th{border-bottom:1px solid #ffffff50;padding:8px 7px;white-space:nowrap;font-size:13px;font-variant-numeric:tabular-nums}
+#benchTableWrap table{border-collapse:collapse;width:100%}
+#benchJson{width:100%;height:100px;box-sizing:border-box;background:var(--night);color:var(--ink)}
+@media(max-height:500px){#benchResult{gap:4px;padding:8px}#benchRows td,#benchTableWrap th{padding:4px;font-size:12px}}
+
+#benchResult .keyActions{position:sticky;bottom:0;background:var(--night);padding-top:6px}
+@media(max-width:600px){
+  #benchTableWrap thead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  #benchTableWrap tbody{display:grid;gap:8px}
+  #benchRows tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border:1px solid #ffffff50;text-align:left}
+  #benchRows td{white-space:normal;padding:5px 8px;line-height:1.2}
+  #benchRows td:first-child{grid-column:1/-1;font-size:16px;font-weight:900;color:var(--pink)}
+  #benchRows td:not(:first-child)::before{content:attr(data-label);display:block;font-size:11px;color:#c5c2ba}
+}
