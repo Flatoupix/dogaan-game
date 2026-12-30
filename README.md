@@ -9,6 +9,8 @@ Jeu de course arcade en 3D, style manga noir et orange, sur mobile et ordinateur
 
 Application Android : voir les [releases](https://github.com/Flatoupix/dogaan-game/releases).
 
-Ce dépôt ne contient que la version publiée du jeu.
+**[Jouer à Caraddict V0](https://flatoupix.github.io/dogaan-game/v0/)** : la toute première version du jeu (27 décembre 2026), gardée telle quelle dans `v0/`. Sa progression est séparée de celle de Dogaan.
+
+Ce dépôt ne contient que la version publiée du jeu et cette V0.
 
 Voix : VOICEVOX:玄野武宏, VOICEVOX:WhiteCUL. Moteur 3D : Three.js (licence MIT).

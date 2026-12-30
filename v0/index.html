@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Caraddict V0</title>
+<meta name="claude:search" content="Jeu de course arcade synthwave en 3D, dans l'esprit d'Outrun en plus futuriste. On conduit une voiture néon à travers six ambiances, on frôle le trafic pour charger le turbo, on ramasse des bonus et on atteint chaque checkpoint avant la fin du chrono. Missions, garage et records. Jouable au doigt sur mobile et au clavier sur ordinateur. Racing game, retrowave, endless driver.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#12052e">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Exo+2:ital,wght@0,500;0,700;1,700;1,900&display=swap">
+<link rel="stylesheet" href="style.css">
+</head>
+<body data-mode="load">
+<canvas id="gl" aria-label="Route du jeu"></canvas>
+
+<div id="hud" aria-hidden="true">
+  <div class="tl"><b id="score">0</b><span id="mult">×1</span><i id="comboBar"></i></div>
+  <div class="tc"><b id="time">30.0</b><div id="cp"><i></i></div><span id="cpTxt"></span></div>
+  <div id="active"></div>
+  <div id="pops"></div>
+  <div id="big"></div>
+  <div class="bl"><b id="kmh">0</b><span>km/h</span></div>
+  <div id="hint"></div>
+</div>
+<button id="boost" aria-label="Turbo"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle id="gauge" cx="60" cy="60" r="52" pathLength="100"/><path d="M68 24 38 66h20l-6 30 32-44H63z"/></svg></button>
+<button id="pauseBtn" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+
+<section id="menu" class="screen">
+  <header>
+    <h1 class="logo">Caraddict</h1>
+    <p id="record"></p>
+  </header>
+  <div class="car">
+    <button id="prev" aria-label="Voiture précédente"><svg viewBox="0 0 24 24"><path d="M16 3 6 12l10 9"/></svg></button>
+    <button id="nextc" aria-label="Voiture suivante"><svg viewBox="0 0 24 24"><path d="m8 3 10 9-10 9"/></svg></button>
+  </div>
+  <div class="deck">
+    <div class="carinfo"><div><h2 id="carName"></h2><p id="carDesc"></p></div><div id="stats"></div></div>
+    <button id="play" class="cta">Jouer</button>
+    <div class="miss"><div class="row"><h3>Missions</h3><span id="bank"></span></div><ul id="missions"></ul></div>
+    <div class="opts"><button id="sndBtn"></button><button id="fxBtn"></button></div>
+  </div>
+</section>
+
+<section id="over" class="screen veil" hidden>
+  <div class="panel">
+    <p id="ovWhy"></p>
+    <h2 id="ovScore"></h2>
+    <p id="ovBest"></p>
+    <dl id="ovStats"></dl>
+    <ul id="ovMiss"></ul>
+    <div class="next"><span id="ovNext"></span><div class="bar"><i id="ovBar"></i></div></div>
+    <button id="revive" class="cta alt"></button>
+    <button id="again" class="cta">Rejouer</button>
+    <button id="toMenu" class="link">Garage et missions</button>
+  </div>
+</section>
+
+<section id="pause" class="screen veil" hidden>
+  <div class="panel"><h2>Pause</h2><button id="resume" class="cta">Reprendre</button><div class="opts"><button id="sndBtn2"></button><button id="fxBtn2"></button></div><button id="quit" class="link">Abandonner la course</button></div>
+</section>
+<div id="fail" hidden><h2>Impossible d'afficher la 3D</h2><p>Ce navigateur bloque WebGL. Essaie avec Chrome, Safari ou Firefox à jour.</p></div>
+
+<script src="js/three.min.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/audio.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
