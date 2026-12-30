@@ -8,7 +8,7 @@ const Tuto = {
     { id: 'rew', now: true, spot: 'rew', title: 'Rembobinage', when: g => g.dead && Rew.ready() && Rew.wait <= REW.wait - REW.hold, text: k => k ? 'Maintiens E : tu reviens avant l’accident.' : swipeRew() ? 'Maintiens ce bouton, ou glisse vers le bas sans lâcher : tu reviens avant l’accident.' : 'Maintiens ce bouton : tu reviens avant l’accident.' },
     { id: 'cine', now: true, title: 'Ralenti', when: g => g.duo && shot.cine && shot.p > .3, text: () => 'Frôler à plus de 250 km/h ralentit le temps. Tu peux couper cet effet dans les options.' },
     { id: 'steer', title: 'Diriger', when: () => true, text: k => k ? 'Flèches ou QD pour diriger' : 'Glisse un doigt pour diriger' },
-    { id: 'fury', spot: 'combo', title: 'Fureur', when: g => g.pw.hyper > 0 && !(g.dg > 0), text: () => 'Ton combo l’a déclenchée. Fonce dans les voitures : rien ne t’arrête.' },
+    { id: 'fury', spot: 'combo', title: 'Fureur', when: g => g.pw.hyper > 0 && !(g.dg > 0) && !g.J?.wall, text: () => 'Ton combo l’a déclenchée. Fonce dans les voitures : rien ne t’arrête.' },
     { id: 'dog', spot: 'dog', title: 'DOGAAN', when: g => g.dog >= 100, text: k => k ? 'Rester à ×8 l’a chargé. Touche F ou Entrée : tout explose autour de toi.' : 'Rester à ×8 l’a chargé. Appuie ici : tout explose autour de toi.' },
     { id: 'near', spot: 'combo', title: 'Frôlé', when: g => ['Frôlé', 'Ras la tôle'].includes(g.acts.at(-1)), text: () => 'Passer tout près lance un combo et recharge le turbo. Enchaîne, mais un accident fait tout perdre.' },
     { id: 'dodge', title: 'Esquive', when: g => !(g.pw.hyper > 0) && g.cars.some(c => CARW[c.k] && !c.jam && !c.fly && c.s - g.s > 35 && c.s - g.s < 90 && Math.abs(c.x - g.x) < 2.6), text: () => 'Change de file : un choc, et c’est fini.' },

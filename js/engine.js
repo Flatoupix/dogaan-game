@@ -182,11 +182,15 @@ const shadowMat = new THREE.ShaderMaterial({ uniforms: U, side: THREE.DoubleSide
   gl_FragColor=vec4(0.,0.,0.,step(.22,a));
 }` });
 // Façade (#56), réglages et repère ; les règles sont dans js/game.js
-// from, pick = place après la porte ; ramp = longueur du tremplin ; time = durée visée sur la façade (s) ; edge = où le tremplin prend la voiture ; x = plan de la façade ; mid, h = milieu du tremplin et du passage ; w = marge pour monter et descendre ; out = retour (s)
-const WALL = { from: 330, pick: 110, ramp: 40, time: 4, edge: 5.6, x: 13.6, mid: 8.6, h: 7.5, w: 4, out: .5, slow: 1.1, pts: 1500 };
-// Repère du passage : m = 0 à plat sur la route, 1 sur la façade. Dans ce repère, x traverse la voie et y s'écarte de la paroi.
-function wallAt(q, k, out) { const m = k * k * (3 - 2 * k); return { x: q * lerp(WALL.mid, WALL.x, m), y: lerp(out ? 3 : 0, WALL.h, m), a: q * m * Math.PI / 2 }; }
-const POSE = { at: null }; // repère de la façade { x, y, a } : tant qu'il est posé, tout ce qu'on ajoute y est tourné
+// from, pick = place après la porte ; ramp = longueur du tremplin ; time = durée visée sur la façade (s) ; edge = où le tremplin prend la voiture ; x = plan de la façade ; mid, h = milieu du tremplin et du passage ; w = marge pour monter et descendre
+// slow = part de vitesse du temps perdue au milieu de la bascule et du saut ; up, g, land = élan (m/s), gravité et point de chute du retour ; hit = longueur de route soufflée à l'atterrissage ; v = vitesse gagnée (turbo, Fureur et plaque réunis), len = façade en mètres, wave = secondes par ondulation des éclats ; jam = début du bouchon après le mur, jamMin et jamMax = sa longueur selon la place
+const WALL = { from: 240, pick: 40, ramp: 60, v: 102, len: 480, wave: 2.4, edge: 5.2, x: 13.6, mid: 8.6, h: 7.5, w: 4, slow: .6, up: 8, g: 27, land: 5, hit: 60, jam: 140, jamMin: 330, jamMax: 520, pts: 1500 };
+// Repère du passage : k = 0 à plat sur la route, 1 sur la façade. Dans ce repère, x traverse la voie et y s'écarte de la paroi. p, w = nez levé et cap, pour épouser la pente du tremplin.
+function wallAt(q, k) { const m = k * k * k * (k * (6 * k - 15) + 10), d = 30 * k * k * (1 - k) * (1 - k) / WALL.ramp; return { x: q * lerp(WALL.mid, WALL.x, m), y: WALL.h * m, a: q * m * Math.PI / 2, p: Math.atan(WALL.h * d), w: -q * Math.atan((WALL.x - WALL.mid) * d) }; }
+// Retour : saut depuis la hauteur y0, trois quarts de tonneau, puis la route. t = temps depuis le mur
+const leapT = y0 => (WALL.up + Math.sqrt(WALL.up * WALL.up + 2 * WALL.g * y0)) / WALL.g;
+function leapAt(q, y0, t) { const u = clamp(t / leapT(y0), 0, 1), e = u * u * (3 - 2 * u); return { x: q * lerp(WALL.x, WALL.land, u), y: Math.max(0, y0 + WALL.up * t - WALL.g * t * t / 2), a: q * Math.PI / 2 * (1 + 3 * e), p: clamp((WALL.up - WALL.g * t) * .018, -.3, .2), w: 0 }; }
+const POSE = { at: null }; // repère de la façade : tant qu'il est posé, tout ce qu'on ajoute y est tourné
 class Pool {
   constructor(geo, max, mat = solidMat, far = false) {
     this.far = far; // le décor lointain reste visible au-delà de la porte
@@ -196,7 +200,7 @@ class Pool {
   }
   begin() { this.n = 0; }
   add(x, y, z, sx, sy, sz, rx, ry, rz, c, d = 1) {
-    const F = POSE.at; if (F) { const u = x, c_ = Math.cos(F.a), s_ = Math.sin(F.a); x = F.x + u * c_ - y * s_; y = F.y + u * s_ + y * c_; rz += F.a; }
+    const F = POSE.at; if (F) { const u = x, c_ = Math.cos(F.a), s_ = Math.sin(F.a); x = F.x + u * c_ - y * s_ + z * F.w; y = F.y + u * s_ + y * c_ - z * F.p; rx += F.p; ry += F.w; rz += F.a; }
     if (this.n >= this.max || !this.far && -z > U.uFk.value.x + 1) return; x += Math.sign(x) * forkW(-z) - U.uFk.value.w; const i = this.n++, j = i * 3, a = this.a;
     a.iP.array[j] = x; a.iP.array[j + 1] = y; a.iP.array[j + 2] = z; a.iS.array[j] = sx; a.iS.array[j + 1] = sy; a.iS.array[j + 2] = sz;
     a.iR.array[j] = rx; a.iR.array[j + 1] = ry; a.iR.array[j + 2] = rz; a.iC.array[j] = c[0]; a.iC.array[j + 1] = c[1]; a.iC.array[j + 2] = c[2]; a.iD.array[i] = d;
@@ -706,18 +710,20 @@ function buildBanners() { for (const q of [-1, 1]) { portals[q] = portal(); sign
 
 // ---------------------------------------------------------------- Post-traitement
 // dg, dgT, at, rad : pouvoir DOGAAN (force, temps depuis le déclenchement, centre, rayon) ; spd, spd2 : traits de vitesse, premier et second palier ; calm : effets réduits
-const GFX = { dg: 0, dgT: 9, at: new THREE.Vector3(), rad: 1, spd: 0, spd2: 0, calm: false, r: null, q: 1, dpr: 1, w: 0, h: 0 };
+const GFX = { dg: 0, dgT: 9, at: new THREE.Vector3(), rad: 1, spd: 0, spd2: 0, fish: 0, calm: false, r: null, q: 1, dpr: 1, w: 0, h: 0 };
 const VS = `varying vec2 v; void main(){ v=position.xy*.5+.5; gl_Position=vec4(position.xy,0.,1.); }`;
 const mk = (u, f) => new THREE.ShaderMaterial({ uniforms: u, vertexShader: VS, fragmentShader: f, depthTest: false, depthWrite: false });
 const fsScene = new THREE.Scene(), fsCam = new THREE.Camera(), fsMesh = new THREE.Mesh(new THREE.PlaneGeometry(2, 2)); fsMesh.frustumCulled = false; fsScene.add(fsMesh);
 const RT = {};
 // inkM : contours tirés de la profondeur, traits de vitesse, pouvoir DOGAAN. softM : lissage et couleurs finales.
-const inkM = mk({ t: { value: null }, dp: { value: null }, px: { value: new THREE.Vector2() }, lw: { value: 1 }, asp: { value: 1 }, spd: { value: 0 }, spd2: { value: 0 }, hor: U.uHor, dg: { value: new THREE.Vector4() }, dt: { value: new THREE.Vector2(9, 1) }, uT: U.uT }, `
-varying vec2 v; uniform sampler2D t,dp; uniform vec2 px,dt,hor; uniform float lw,uT,asp,spd,spd2; uniform vec4 dg;
+const inkM = mk({ t: { value: null }, dp: { value: null }, px: { value: new THREE.Vector2() }, lw: { value: 1 }, asp: { value: 1 }, spd: { value: 0 }, spd2: { value: 0 }, hor: U.uHor, dg: { value: new THREE.Vector4() }, dt: { value: new THREE.Vector2(9, 1) }, fe: { value: new THREE.Vector4() }, uT: U.uT }, `
+varying vec2 v; uniform sampler2D t,dp; uniform vec2 px,dt,hor; uniform float lw,uT,asp,spd,spd2; uniform vec4 dg,fe;
 float k(vec2 u){ return 1.-texture2D(dp,u).r; } float h1(float n){ return fract(sin(n*91.17)*4758.5453); }
-void main(){ vec2 V=v;
+void main(){ vec2 V=v; float zoom=1.;
+  // Fisheye : fe = point de fuite, force, rayon max au carré. Le centre grossit, les bords se courbent et filent.
+  if(fe.z>0.){ vec2 d=v-fe.xy,e=d*vec2(asp,1.); zoom=(1.+fe.z*dot(e,e)/fe.w)/(1.+fe.z); V=fe.xy+d*zoom; }
   // DOGAAN : dg = centre de l'aura à l'écran, rayon (en hauteurs d'écran), force ; dt = temps depuis le déclenchement, 0 si effets réduits
-  vec2 dq=(v-dg.xy)*vec2(asp,1.); float dr=length(dq),dn=atan(dq.y,dq.x)*.15915+.5,dwv=dr-dt.x*2.6;
+  vec2 dq=(V-dg.xy)*vec2(asp,1.); float dr=length(dq),dn=atan(dq.y,dq.x)*.15915+.5,dwv=dr-dt.x*2.6;
   if(dt.x<.7) V+=normalize(dq+1e-4)*dt.y*.05*exp(-dwv*dwv*90.);
   vec4 c0=texture2D(t,V); vec3 col=c0.rgb; float k0=k(V),mx=k0,mn=k0; vec2 un=V;
   float nearWeight=1.-smoothstep(12.,85.,.3/max(k0,1e-5));
@@ -725,7 +731,7 @@ void main(){ vec2 V=v;
     c0.a>.84 ? 1.05 : mix(.36,.7,nearWeight);
   // Trait noir continu des deux côtés de la silhouette.
   if(c0.a<.3) radius=1.;
-  for(int i=0;i<8;i++){ float a=float(i)*.7854; vec2 u=V+vec2(cos(a),sin(a))*px*lw*radius;
+  for(int i=0;i<8;i++){ float a=float(i)*.7854; vec2 u=V+vec2(cos(a),sin(a))*px*lw*radius*zoom;
     float K=k(u); if(K>mx){ mx=K; un=u; } mn=min(mn,K); }
   vec4 o=texture2D(t,un);
   if(o.a>.3){
@@ -744,11 +750,11 @@ void main(){ vec2 V=v;
     if(abs(fract(band)-.5)<taper*px.y*22.*spd)
       col=vec3(1.-step(.4,col.g));
   }
-  // Second palier : lignes de concentration vers le point de fuite, autour du ciel ; la chaussée et la voiture, en bas, restent dégagées
+  // Second palier : lignes de concentration vers le point de fuite, autour du ciel ; la chaussée et la voiture, en bas, restent dégagées. Sur la façade (fisheye fort), pas d'orange : il désigne ce qui s'attrape
   if(spd2>0. && v.y>.36){
     vec2 q=(v-.5-clamp(hor*.5,-.12,.12))*vec2(asp,1.); float n=(atan(q.y,q.x)*.15915+.5)*84.,s=h1(floor(n)+floor(uT*14.)*11.),f=abs(fract(n)-.5);
     float w=min((max(abs(v.x-.5),abs(v.y-.5))*2.-1.+(.1+.34*s)*spd2)*1.5*smoothstep(.36,.5,v.y),.34);
-    if(s>.3 && f<w) col=s>.88?vec3(1.,0.,0.):vec3(1.-step(f,w*.6));
+    if(s>.3 && f<w) col=s>.88 && fe.z<.35?vec3(1.,0.,0.):vec3(1.-step(f,w*.6));
   }
   if(dg.w>.01){
     float beat=floor(uT*12.),red=step(.4,col.r-col.g),aa=px.y*1.5;
@@ -797,6 +803,7 @@ function render() {
   U.uHor.value.set(_v.x, _v.y); U.uAsp.value.set(tn * camera.aspect, tn);
   const f = inkM.uniforms, o = _a.copy(GFX.at).project(camera); GFX.r.setRenderTarget(RT.main); GFX.r.render(scene, camera);
   f.dg.value.set(o.x * .5 + .5, o.y * .5 + .5, GFX.rad / (2 * tn * camera.position.distanceTo(GFX.at)), GFX.dg); f.dt.value.set(GFX.dgT, GFX.calm ? 0 : 1); f.spd.value = GFX.spd; f.spd2.value = GFX.spd2;
+  { const x = clamp(_v.x * .5 + .5, .3, .7), y = clamp(_v.y * .5 + .5, .3, .7), a = Math.max(x, 1 - x) * camera.aspect, b = Math.max(y, 1 - y); f.fe.value.set(x, y, GFX.fish, a * a + b * b); }
   f.t.value = RT.main.texture; f.dp.value = RT.main.depthTexture; f.px.value.set(1 / GFX.w, 1 / GFX.h); f.lw.value = Math.max(1.25, GFX.dpr * Math.max(1, innerHeight / 844)); f.asp.value = camera.aspect; pass(inkM, RT.ink);
   softM.uniforms.t.value = RT.ink.texture; softM.uniforms.px.value.set(1 / GFX.w, 1 / GFX.h); pass(softM, null);
 }
