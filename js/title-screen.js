@@ -32,4 +32,4 @@ function mountDogaanTitle(doc, translate = text => text) {
   };
 }
 if(typeof module!=='undefined'&&module.exports)module.exports={mountDogaanTitle,PHRASES};
-if(typeof document!=='undefined')window.DogaanTitle=mountDogaanTitle(document,tr);
+if(typeof document!=='undefined'&&(typeof Benchmark==='undefined'||!Benchmark.enfant))window.DogaanTitle=mountDogaanTitle(document,tr);

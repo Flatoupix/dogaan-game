@@ -46,7 +46,7 @@ function mountGamedaveSplash(doc, { reduceMotion, after, cancelAfter, nextFrame 
   nextFrame(() => nextFrame(() => { if (state === 'visible') timer = after(dismiss,2000); }));
 }
 if (typeof module !== 'undefined' && module.exports) module.exports = { mountGamedaveSplash };
-if (typeof document !== 'undefined') mountGamedaveSplash(document,{
+if (typeof document !== 'undefined' && (typeof Benchmark === 'undefined' || !Benchmark.enfant)) mountGamedaveSplash(document,{
   reduceMotion:()=>matchMedia('(prefers-reduced-motion: reduce)').matches,
   after:setTimeout,cancelAfter:clearTimeout,nextFrame:requestAnimationFrame
 });

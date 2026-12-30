@@ -10,10 +10,10 @@ const KEY = 'caraddict', SAVE_V = 1;
 // w = répliques du rembobinage dites, end = vraie fin atteinte, sp = Astéroïdes déjà visités, n = défaites depuis la fin
 const freshHist = () => ({ v: 0, nw: [], l: 0, r: [], d: [], a: [], t: [], w: 0, end: 0, n: 0 });
 const freshStory = () => ({ car: 'vx', up: { v: 0, a: 0, d: 0, m: 0 }, cp: 0, dist: 0, best: 0, runs: 0, h: freshHist() }); // progression du mode Story ; les éclats (S.bank) sont communs aux deux modes
-const fresh = () => ({ v: SAVE_V, mode: 'story', story: freshStory(), best: 0, dist: 0, bank: 0, cars: ['vx', 'ron'], car: 'vx', runs: 0, mi: 3, act: [{ m: 0, t: 0 }, { m: 1, t: 0 }, { m: 2, t: 0 }], day: '', streak: 0, mute: false, musicMute: false, fxMute: false, duoCam: 'profil', cine: true, swipe: 'rembobinage', cmd: 'gestes', btn: true, gfx: 'Auto', calm: matchMedia('(prefers-reduced-motion: reduce)').matches });
-let S = (() => { for (const k of [KEY, KEY + '.bak']) try { const d = JSON.parse(localStorage.getItem(k)); if (d && d.v <= SAVE_V && Array.isArray(d.cars) && Array.isArray(d.act)) { const { style, nd, real, calm, ...o } = d; const f = freshStory(), { bank: old = 0, ...t } = o.story || {}; const musicMute = o.musicMute ?? !!o.mute, fxMute = o.fxMute ?? !!o.mute; return { ...fresh(), ...o, musicMute, fxMute, mute: musicMute && fxMute, bank: (o.bank || 0) + old, mode: o.mode || 'arcade', story: { ...f, ...t, up: { ...f.up, ...t.up }, h: { ...f.h, ...t.h } }, cars: d.cars.includes('ron') ? d.cars : [...d.cars, 'ron'] }; } } catch { } return fresh(); })();
+const fresh = () => ({ v: SAVE_V, mode: 'story', story: freshStory(), best: 0, dist: 0, bank: 0, cars: ['vx', 'ron'], car: 'vx', runs: 0, mi: 3, act: [{ m: 0, t: 0 }, { m: 1, t: 0 }, { m: 2, t: 0 }], day: '', streak: 0, mute: false, musicMute: false, fxMute: false, duoCam: 'profil', cine: true, swipe: 'rembobinage', cmd: 'gestes', clavier: Clavier.defauts(), btn: true, gfx: 'Auto', calm: matchMedia('(prefers-reduced-motion: reduce)').matches });
+let S = (() => { if (typeof Benchmark !== 'undefined' && Benchmark.enfant) return fresh(); for (const k of [KEY, KEY + '.bak']) try { const d = JSON.parse(localStorage.getItem(k)); if (d && d.v <= SAVE_V && Array.isArray(d.cars) && Array.isArray(d.act)) { const { style, nd, real, calm, ...o } = d; const f = freshStory(), { bank: old = 0, ...t } = o.story || {}; const musicMute = o.musicMute ?? !!o.mute, fxMute = o.fxMute ?? !!o.mute; return { ...fresh(), ...o, musicMute, fxMute, mute: musicMute && fxMute, clavier: Clavier.normalise(o.clavier), bank: (o.bank || 0) + old, mode: o.mode || 'arcade', story: { ...f, ...t, up: { ...f.up, ...t.up }, h: { ...f.h, ...t.h } }, cars: d.cars.includes('ron') ? d.cars : [...d.cars, 'ron'] }; } } catch { } return fresh(); })();
 // style, nd et real : réglages des anciens styles, ignorés. story.bank : ancienne bourse de la Story, versée une seule fois dans la bourse commune (la clé disparaît à la sauvegarde suivante)
-function save() { try { const o = localStorage.getItem(KEY); if (o) localStorage.setItem(KEY + '.bak', o); localStorage.setItem(KEY, JSON.stringify(S)); } catch { } }
+function save() { if (Benchmark.enfant) return; try { const o = localStorage.getItem(KEY); if (o) localStorage.setItem(KEY + '.bak', o); localStorage.setItem(KEY, JSON.stringify(S)); } catch { } }
 
 // Défi du jour : graine et voiture tirées de la date locale, donc identiques pour tous les joueurs ce jour-là
 const dayKey = (d = new Date()) => `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
@@ -321,7 +321,7 @@ function feel(tr, stop = 0, kick = 0) { trauma = Math.min(1, trauma + tr); if (s
 const WORDS = ['', '', 'Chaud', 'Brûlant', 'Féroce', 'Dément', 'Irréel', 'Légendaire', 'Intouchable'];
 const sec = n => n.toFixed(1).replace('.', Language.english ? '.' : ',');
 const shout = text => tr(text) + (Language.english ? '!' : ' !');
-const buzz = ms => { try { navigator.vibrate && navigator.vibrate(ms); } catch { } };
+const buzz = ms => { if (Benchmark.enfant) return; try { navigator.vibrate && navigator.vibrate(ms); } catch { } };
 function pop(t, c = '#fff') { const d = document.createElement('div'); d.textContent = tr(t); d.classList.toggle('bad', c === LOSS); d.style.color = c; $('pops').prepend(d); while ($('pops').children.length > 2) $('pops').lastChild.remove(); setTimeout(() => d.remove(), 1100); }
 for (const id of ['feed', 'voix']) $(id).addEventListener('animationend', e => e.target.classList.remove('go')); // un message fini rend sa place dans la pile
 const LOSS = '#ff5468';
@@ -329,7 +329,7 @@ function big(t, sub = '', sign = false) { const b = $('big'); b.classList.toggle
 function word(t) { const w = $('word'); w.textContent = tr(t); w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); }
 function addCombo(n = 1) { const m0 = G.mult; G.combo += n; G.maxCombo = Math.max(G.maxCombo, G.combo); G.comboT = G.comboM = Math.max(3, 4.2 - G.combo * .035); const raged = G.pw.hyper <= 0 && G.combo >= G.fury; if (raged) fury(); G.mult = Math.min(8, 1 + Math.floor(G.combo / 5)); G.st.maxMult = Math.max(G.st.maxMult, G.mult); if (G.mult > m0) { const e = $('mult'); e.animate([{ transform: 'scale(1.3) rotate(-5deg)' }, { transform: 'scale(1)' }], { duration: 340, easing: 'cubic-bezier(.2,1.6,.4,1)' }); if (!raged) word(WORDS[G.mult]); Snd.play('level', G.mult); fovKick = Math.max(fovKick, 4); }
   if (G.mult === 8 && G.dog < 100 && !(G.dg > 0) && !G.rush && !(G.J?.wall && G.J.st === 2)) { // le bouchon de la façade remplirait la jauge à lui seul
-    G.dog = Math.min(100, G.dog + n * DOGAAN.gain); if (G.dog >= 100) { if (!S.dog && !Tuto.due('dogaan')) big('DOGAAN prêt !', device === 'key' ? 'Touche F ou Entrée' : 'Appuie sur ド'); Snd.play('power'); buzz([20, 40, 20]); } } }
+    G.dog = Math.min(100, G.dog + n * DOGAAN.gain); if (G.dog >= 100) { if (!S.dog && !Tuto.due('dogaan')) big('DOGAAN prêt !', device === 'key' ? tr('Touche {key}', { key: nomTouche('dogaan') }) : 'Appuie sur ド'); Snd.play('power'); buzz([20, 40, 20]); } } }
 // Le combo : chaque action alimente une cagnotte, multipliée puis encaissée quand la chaîne s'arrête. Un accident la fait perdre.
 const pts = n => { n *= PF(); G.pool += n; return '+' + fmt(n); };
 function act(name, base, n, c) { // enchaîner des actions différentes rapporte plus
@@ -406,20 +406,29 @@ const CMDS = ['gestes', 'gestes et boutons', 'boutons'], gest = () => S.cmd !== 
 const SWIPE = { d: 46, rew: 64 }; // px parcourus en moins de 200 ms ; rembobiner en pleine course demande un geste plus long et plus droit, pour ne pas partir en dirigeant
 const swipeRew = () => gest() && (!moto() || S.swipe !== 'wheelie'); // glisser vers le bas : une seule action, toujours le rembobinage en voiture, au choix à moto (S.swipe)
 let device = matchMedia('(pointer: coarse)').matches ? 'touch' : 'key';
-const kLeft = () => keys.has('ArrowLeft') || keys.has('KeyA'), kRight = () => keys.has('ArrowRight') || keys.has('KeyD'), kBoost = () => ['Space', 'ArrowUp', 'KeyW', 'ShiftLeft', 'ShiftRight'].some(k => keys.has(k)), kDown = () => keys.has('ArrowDown') || keys.has('KeyS'); // positions physiques : ZQSD marche aussi en AZERTY
+const toucheTenue = a => Clavier.tenue(S.clavier, keys, a), nomTouche = a => Clavier.nom(S.clavier, a, tr);
+const kLeft = () => toucheTenue('gauche'), kRight = () => toucheTenue('droite'), kBoost = () => toucheTenue('turbo'), kDown = () => toucheTenue('wheelie');
 addEventListener('keydown', e => {
-  if (e.ctrlKey || e.metaKey || e.altKey) return; const game = mode === 'run' || mode === 'count';
-  if (game && ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'].includes(e.code)) e.preventDefault();
-  if (e.repeat) { if (!game && (e.code === 'Space' || e.code === 'Enter')) e.preventDefault(); return; } device = 'key'; keys.add(e.code);
-  if (e.code === 'ArrowDown' || e.code === 'KeyS') wheelieUp(true);
-  if (e.code === 'KeyF' || e.code === 'Enter') dogaan(); if (e.code === 'KeyE') Rew.start(); if (e.code === 'KeyC') Rew.slow();
-  if (e.code === 'Escape' || e.code === 'KeyP') mode === 'run' ? pause() : mode === 'pause' ? resume() : 0;
-  if (e.key.toLowerCase() === 'm') toggleSound(); if (mode === 'over' && e.key.toLowerCase() === 'r') again();
-  if (mode === 'menu' && $('pages').hidden && $('tuto').hidden) { if (e.code === 'ArrowLeft') pick(-1); if (e.code === 'ArrowRight') pick(1); }
+  if (Benchmark.enfant || Benchmark.ouvert() || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || $('keySettings').open || !$('privacyOverlay').hidden || !$('pages').hidden || !$('log').hidden || !$('tuto').hidden || e.target?.matches?.('input,textarea,select,[contenteditable=true]')) return;
+  const game = mode === 'run' || mode === 'count', a = Clavier.action(S.clavier, e.code);
+  if (game && a) e.preventDefault(); // pas de défilement pour un raccourci de jeu
+  if (e.repeat) return;
+  if (mode === 'menu' && (a || e.code === 'Enter')) { device = 'key'; document.body.classList.add('key'); }
+  if (game && a) { device = 'key'; keys.add(e.code); }
+  if (mode === 'run' && !G.sc) {
+    if (a === 'wheelie' && !G.dead && !Rew.on) wheelieUp(true);
+    if (a === 'dogaan') dogaan();
+    if (a === 'rembobiner') Rew.start();
+    if (a === 'ralenti') Rew.slow();
+  }
+  if (a === 'pause' && (mode === 'run' || mode === 'pause')) { e.preventDefault(); mode === 'run' ? pause() : resume(); return; }
+  if (e.key?.toLowerCase() === 'm') toggleSound();
+  if (mode === 'over' && e.key?.toLowerCase() === 'r') again();
+  if (mode === 'menu' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) { e.preventDefault(); pick(e.code === 'ArrowLeft' ? -1 : 1); }
 });
 addEventListener('keyup', e => keys.delete(e.code));
-addEventListener('blur', () => { doubleTap.reset(); keys.clear(); boosters.clear(); touch.id = null; if (mode === 'run') pause(); });
-document.addEventListener('visibilitychange', () => { if (document.hidden) { doubleTap.reset(); if (mode === 'run') pause(); Snd.pause(true); } else Snd.pause(false); });
+addEventListener('blur', () => { if (Benchmark.enfant) return; doubleTap.reset(); keys.clear(); boosters.clear(); touch.id = null; if (mode === 'run') pause(); });
+document.addEventListener('visibilitychange', () => { if (Benchmark.enfant) return; if (document.hidden) { doubleTap.reset(); if (mode === 'run') pause(); Snd.pause(true); } else Snd.pause(false); });
 const gl = $('gl');
 // Un tap sur le HUD ou un changement d'orientation ne compte jamais dans la séquence.
 document.addEventListener('pointerdown', e => { if (e.target !== gl) doubleTap.reset(); }, true);
@@ -723,7 +732,7 @@ function hud() { if (G.sc) return put('time', Story.time(20, G.sc.late ? 8 : 7))
   if (g.dead) h = Rew.on ? '' : Rew.hint(); document.body.classList.toggle('ko', !!g.dead);
   if (h) $('hint').textContent = tr(h); $('hint').classList.toggle('on', !!h);
 }
-function setMode(m) { doubleTap.reset(); mode = m; document.body.dataset.mode = m; $('over').hidden = m !== 'over'; $('pause').hidden = m !== 'pause'; $('tuto').hidden = m !== 'tuto'; $('log').hidden = true; $('logBtn').hidden = $('logBtn2').hidden = !Story.log.length; Snd.lvl = m === 'run' || m === 'count' ? 1 : 0; const f = { menu: 'play', over: 'again', pause: 'resume', tuto: 'tutoOk' }[m]; if (f) $(f).focus({ preventScroll: true }); else if (document.activeElement) document.activeElement.blur(); }
+function setMode(m) { doubleTap.reset(); if (m !== 'run' && m !== 'count') keys.clear(); mode = m; document.body.dataset.mode = m; $('over').hidden = m !== 'over'; $('pause').hidden = m !== 'pause'; $('tuto').hidden = m !== 'tuto'; $('log').hidden = true; $('logBtn').hidden = $('logBtn2').hidden = !Story.log.length; Snd.lvl = m === 'run' || m === 'count' ? 1 : 0; const f = { menu: 'play', over: 'again', pause: 'resume', tuto: 'tutoOk' }[m]; if (f) $(f).focus({ preventScroll: true }); else if (document.activeElement) document.activeElement.blur(); }
 let cd = 0;
 function start(daily = false) {
   Snd.init(); const D = daily === true ? dayInfo() : null, rush = daily === 'rush', story = daily === 'story'; if (D) carI = D.car; else if (G.daily || rush || story) carI = myCar(); if (!D && !S.cars.includes(CARS[carI].id)) return; newGame(false, D, rush, story); if (!D) seed = Math.random() * 1000; zc.init = false; Snd.zone = 0; last.fk = false; Snd.startRun(); lag = lean = wheelie = sq = sqv = 0; $('word').classList.remove('go'); $('banked').classList.remove('go'); camX = 0; keys.clear(); boosters.clear(); touch.id = null; trauma = 0; sway = swv = camV = 0; Snd.moto = moto(); $('tag').hidden = !moto() && !story; $('tag').textContent = tr('Moto ×2'); delete last.tag; $('hud').classList.toggle('story', story); Story.leave(); Rew.reset(); if (story) Story.start(); $('dog').hidden = rush; $('whl').hidden = !moto(); kx = kvx = ky = kvy = sloT = shotK = 0; duoF = 1; lastSlo = lastBoom = lastPow = serieT = clock - 9; $('pops').replaceChildren(); $('big').classList.remove('go'); setMode('count'); cd = 3.2; cdN = 4; buildPath(); hud();
@@ -731,7 +740,7 @@ function start(daily = false) {
 let cdN = 4;
 const myCar = () => Math.max(0, CARS.findIndex(c => c.id === (S.mode === 'story' ? S.story : S).car)), again = () => start(G.rush ? 'rush' : G.story ? 'story' : !!G.daily);
 function countdown(dt) { cd -= dt * 1.55; const n = Math.ceil(cd); if (n < cdN) { cdN = n; if (n > 0 && n < 4) { big(String(n)); Snd.play('count'); } if (n <= 0) { big('Fonce !', G.daily ? 'Défi du jour' : G.rush ? 'Vise les citernes dorées : +1 s' : moto() ? 'Points ×2' : G.story ? tr('Objectif : checkpoint {n}', { n: GOAL }) : ''); Snd.play('go'); feel(.3, 0, 10); setMode('run'); } } }
-function pause() { refresh(); Rew.stop(); setMode('pause'); Snd.drive(0, false, false); } function resume() { keys.clear(); lastT = performance.now(); setMode('run'); }
+function pause() { refresh(); Rew.stop(); setMode('pause'); Snd.drive(0, false, false); } function resume() { if (Benchmark.fermer()) return; if ($('keySettings').open) { $('keySettings').close(); return; } keys.clear(); lastT = performance.now(); setMode('run'); }
 function over() {
   Story.leave(); if (G.dead) Snd.hush(false); bank(true); const g = G, st = g.st, left = Math.round(g.cpS[g.cp] - g.s), dy = g.daily && (S.dy && S.dy.d === g.daily.k ? { ...S.dy } : { d: g.daily.k, best: 0, n: 0, medal: 0 }), W = g.story ? S.story : S, best0 = dy ? dy.best : g.rush ? S.rush || 0 : g.story ? W.cp : S.best, res = g.story ? st.cps : g.score, rec = res > best0; setMode('over'); Snd.play('over'); Snd.drive(0, false, false);
   const pay = st.orbs + st.cps * 25 + (g.rush ? Math.floor(g.J.n / 10) : 0), earned = pay - (g.paid || 0); g.paid = pay; S.bank += earned; if (!g.counted) { S.runs++; if (g.story) W.runs++; g.counted = true; }
@@ -770,7 +779,7 @@ function refresh() {
   { const v = S.calm ? 'fixe' : S.duoCam === 'proche' ? 'rapprochée' : 'de profil', full = tr('Trou de souris : caméra {view}', { view: tr(v) }); $('duoBtn').textContent = full; $('duoBtn2').textContent = tr('Caméra : {view}', { view: tr(S.calm ? v : S.duoCam) }); $('duoBtn2').setAttribute('aria-label', full); for (const i of ['duoBtn', 'duoBtn2']) { $(i).disabled = moto() && S.calm; if (!moto()) { $(i).textContent = tr('Ralenti des frôlements : {state}', { state: tr(S.cine ? 'activé' : 'désactivé') }); $(i).removeAttribute('aria-label'); } } } // un seul bouton : la caméra à moto, le ralenti en voiture
   for (const i of ['cmdBtn', 'cmdBtn2']) $(i).textContent = tr('Commandes : {mode}', { mode: tr(S.cmd) });
   for (const i of ['swipeBtn', 'swipeBtn2']) { $(i).hidden = !moto() || !gest(); $(i).textContent = tr('Glisser vers le bas : {action}', { action: tr(S.swipe) }); }
-  for (const [ids, off, label] of [[['musicBtn', 'musicBtn2'], S.musicMute, S.musicMute ? 'Musique : coupée' : 'Musique : activée'], [['sndBtn', 'sndBtn2'], S.fxMute, S.fxMute ? 'Effets : coupés' : 'Effets : activés']]) for (const i of ids) { $(i).textContent = tr(label); $(i).setAttribute('aria-pressed', !off); } for (const i of ['hudBtn', 'hudBtn2']) $(i).textContent = tr(S.btn ? 'Boutons : affichés' : 'Boutons : masqués'); for (const i of ['gfxBtn', 'gfxBtn2']) $(i).textContent = tr('Qualité : {level}', { level: tr(S.gfx) }); for (const i of ['tutoBtn', 'tutoBtn2']) $(i).textContent = tr(S.tuto ? 'Tutoriels : activés' : 'Tutoriels : désactivés'); fullLabel();
+  for (const [ids, off, label] of [[['musicBtn', 'musicBtn2'], S.musicMute, S.musicMute ? 'Musique : coupée' : 'Musique : activée'], [['sndBtn', 'sndBtn2'], S.fxMute, S.fxMute ? 'Effets : coupés' : 'Effets : activés']]) for (const i of ids) { $(i).textContent = tr(label); $(i).setAttribute('aria-pressed', !off); } for (const i of ['hudBtn', 'hudBtn2']) $(i).textContent = tr(S.btn ? 'Boutons : affichés' : 'Boutons : masqués'); for (const i of ['gfxBtn', 'gfxBtn2']) $(i).textContent = tr('Qualité : {level}', { level: tr(S.gfx) }); for (const i of ['tutoBtn', 'tutoBtn2']) $(i).textContent = tr(S.tuto ? 'Tutoriels : activés' : 'Tutoriels : désactivés'); fullLabel(); clavierLabels();
 }
 // En Story, seulement les voitures déjà débloquées : pas de moto, pas d'achat
 const rides = id => S.mode !== 'story' || S.cars.includes(id) && !CARS.find(c => c.id === id)?.moto;
@@ -781,6 +790,51 @@ function toggleSound() { S.musicMute = S.fxMute = !S.mute; audioSettings(); } //
 function toggleMusic() { S.musicMute = !S.musicMute; audioSettings(); }
 function toggleEffects() { S.fxMute = !S.fxMute; audioSettings(); }
 const on = (id, f) => $(id).addEventListener('click', f);
+// Un panneau distinct du HUD : la touche pressée ne doit jamais agir sur la course.
+let choixTouche = null;
+const titreTouche = a => tr(Clavier.titres[a]);
+function clavierLabels() {
+  for (const [id, a] of [['boost','turbo'], ['dog','dogaan'], ['rew','rembobiner'], ['slo','ralenti'], ['whl','wheelie']]) {
+    const b = $(id); b.querySelector('kbd').textContent = nomTouche(a);
+    b.setAttribute('aria-keyshortcuts', S.clavier[a].code.replace(/^(Key|Digit)/, ''));
+  }
+  const d = $('keySummary'); d.replaceChildren();
+  for (const [label, action] of [[nomTouche('gauche') + ' / ' + nomTouche('droite'), 'Diriger'], [nomTouche('turbo'), 'Turbo'], [nomTouche('rembobiner'), 'Rembobiner'], [nomTouche('dogaan'), 'DOGAAN'], [nomTouche('ralenti'), 'Ralenti'], ...(moto() ? [[nomTouche('wheelie'), 'Wheelie']] : []), [nomTouche('pause'), 'Pause']]) {
+    const dt = document.createElement('dt'), dd = document.createElement('dd'); dt.textContent = label; dd.textContent = tr(action); d.append(dt, dd);
+  }
+  if ($('keySettings').open) for (const b of $('keyRows').querySelectorAll('button[data-action]')) { b.textContent = nomTouche(b.dataset.action); b.setAttribute('aria-label', titreTouche(b.dataset.action) + ' : ' + b.textContent); }
+}
+function choisirTouche(a) {
+  choixTouche = a;
+  for (const b of $('keyRows').querySelectorAll('button[data-action]')) b.setAttribute('aria-pressed', b.dataset.action === a);
+  $('keyStatus').textContent = a ? tr('Appuie sur une touche pour {action}', { action: titreTouche(a) }) : '';
+}
+function ouvrirClavier() {
+  keys.clear(); doubleTap.reset(); choixTouche = null; $('keyStatus').textContent = '';
+  $('keyRows').replaceChildren();
+  for (const a of Clavier.actions) {
+    const line = document.createElement('div'), t = document.createElement('span'), b = document.createElement('button');
+    t.textContent = titreTouche(a); b.type = 'button'; b.dataset.action = a; b.textContent = nomTouche(a); b.setAttribute('aria-label', titreTouche(a) + ' : ' + nomTouche(a)); b.setAttribute('aria-pressed', false);
+    b.addEventListener('click', () => choisirTouche(a)); line.append(t, b); $('keyRows').append(line);
+  }
+  $('keySettings').showModal(); $('keyClose').focus();
+}
+for (const id of ['keyBtn', 'keyBtn2']) on(id, ouvrirClavier);
+on('keyClose', () => $('keySettings').close());
+on('keyReset', () => { S.clavier = Clavier.defauts(); save(); choisirTouche(null); clavierLabels(); });
+$('keySettings').addEventListener('close', () => { choixTouche = null; keys.clear(); });
+$('keySettings').addEventListener('keydown', e => {
+  if (e.code === 'Tab') { choisirTouche(null); return; }
+  if (!choixTouche) return;
+  e.preventDefault(); e.stopPropagation();
+  if (e.repeat) return;
+  if (e.code === 'Escape') return choisirTouche(null);
+  const a = choixTouche, r = e.altKey || e.ctrlKey || e.metaKey || e.isComposing ? { erreur: 'Touche réservée ou non prise en charge' } : Clavier.attribue(S.clavier, a, e.code, e.key);
+  if (r.erreur || r.conflit) { $('keyStatus').textContent = r.erreur ? tr(r.erreur) : tr('Déjà utilisée : {action}', { action: titreTouche(r.conflit) }); return; }
+  S.clavier = r.map; save(); choisirTouche(null); clavierLabels();
+  const b = $('keyRows').querySelector('[data-action="' + a + '"]'); b.focus();
+});
+
 on('play', () => { Snd.init(); const c = CARS[carI]; if (S.cars.includes(c.id)) return Tuto.play(S.mode === 'story' ? 'story' : false); if (S.bank < c.price) return Snd.play('no'); S.bank -= c.price; S.cars.push(c.id); S.car = c.id; save(); Snd.play('buy'); refresh(); });
 for (const m of ['story', 'arcade']) on(m, () => setGame(m)); for (const i of ['ups', 'ovUps']) on(i, e => { const k = e.target.closest('[data-up]')?.dataset.up; if (k) buyUp(k); });
 on('pagesBtn', () => Story.open()); on('pagesOk', () => Story.pagesOk()); on('goOn', () => Story.goOn()); on('finMenu', () => { Story.home = true; over(); Story.home = false; menu(); }); // rentrer après la fin n'est pas une défaite
@@ -821,10 +875,13 @@ let lastT = 0, slow = 0, avg = 16;
 const LEVELS = ['Auto', 'Élevée', 'Économie'];
 function fit() { resizeGfx(); if (mode === 'pause' || mode === 'tuto') render(); } // changer de taille vide l'image, et la pause ne redessine pas
 function setQuality() { GFX.q = S.gfx === 'Économie' ? Math.min(1, 1.2 / Math.min(devicePixelRatio || 1, 2)) : 1; slow = 0; avg = 16; fit(); }
-function frame(now) {
-  requestAnimationFrame(frame); const raw = Math.min(.1, (now - lastT) / 1000 || .016); lastT = now; if (mode === 'pause' || mode === 'tuto' || mode === 'load' || !$('trailer').hidden) return; // le garage ne se dessine pas sous le trailer
+function adaptQuality(raw) {
   // Résolution adaptative : la fluidité passe avant les pixels
   if (mode === 'run' && S.gfx !== 'Élevée') { avg = lerp(avg, raw * 1000, .04); slow = avg > 21.5 ? slow + raw : 0; if (slow > 1.2 && GFX.q > .45) { GFX.q = Math.max(.45, GFX.q * .8); slow = 0; avg = 16; resizeGfx(); } }
+}
+function frame(now) {
+  requestAnimationFrame(frame); const raw = Math.min(.1, (now - lastT) / 1000 || .016); lastT = now; if (Benchmark.ouvert() || mode === 'pause' || mode === 'tuto' || mode === 'load' || !$('trailer').hidden) return; // ne pas dessiner le garage sous la vidéo ou le benchmark
+  adaptQuality(raw);
   tick(raw, now);
 }
 function tick(raw, now = performance.now()) {
@@ -842,7 +899,8 @@ addEventListener('resize', () => GFX.r && fit());
 (async () => {
   document.fonts.load('40px "Reggae One"', ONO).catch(() => { });
   try { await Promise.race([document.fonts.load('italic 900 100px "Exo 2"'), new Promise(r => setTimeout(r, 1500))]); } catch { }
-  try { initGfx(gl); } catch (e) { console.error(e); window.DogaanTitle?.cancel(); window.DogaanTrailer?.cancel(); $('fail').hidden = false; return; }
-  gl.addEventListener('webglcontextlost', e => { e.preventDefault(); if (mode === 'run') pause(); }); gl.addEventListener('webglcontextrestored', () => { GFX.w = 0; resizeGfx(); });
-  Snd.muteMusic(S.musicMute); Snd.muteEffects(S.fxMute); GFX.calm = S.calm; setQuality(); menu(); daily(); window.DogaanTitle?.ready({music:()=>{Snd.init();Snd.track(0);},muted:()=>S.mute,toggle:()=>toggleSound()}); requestAnimationFrame(frame);
+  try { initGfx(gl); } catch (e) { if(Benchmark.enfant)Benchmark.message('erreur',null); console.error(e); window.DogaanTitle?.cancel(); window.DogaanTrailer?.cancel(); $('fail').hidden = false; return; }
+  gl.addEventListener('webglcontextlost', e => { e.preventDefault(); if (Benchmark.enfant) { Benchmark.message('erreur',null); return; } if (mode === 'run') pause(); }); gl.addEventListener('webglcontextrestored', () => { GFX.w = 0; resizeGfx(); });
+  if (Benchmark.enfant) { Benchmark.demarrerEnfant(); return; }
+  Benchmark.monter(); Snd.muteMusic(S.musicMute); Snd.muteEffects(S.fxMute); GFX.calm = S.calm; setQuality(); menu(); daily(); window.DogaanTitle?.ready({music:()=>{Snd.init();Snd.track(0);},muted:()=>S.mute,toggle:()=>toggleSound()}); requestAnimationFrame(frame);
 })();

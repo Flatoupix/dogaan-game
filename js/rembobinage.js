@@ -60,7 +60,7 @@ const Rew = {
     while (this.due >= this.d) {
       if (this.wreck.length) { this.put(this.wreck.pop(), G.t); if (!this.wreck.length) { this.impact(); break; } continue; }
       const p = this.tape.at(-1), t = p ? Math.min(G.t, G.t - (this.gain - p.gain)) : 0;
-      if (t <= 0 || this.left <= 0 || this.back >= REW.min && this.ptr === null && !keys.has('KeyE')) { this.stop(); break; }
+      if (t <= 0 || this.left <= 0 || this.back >= REW.min && this.ptr === null && !toucheTenue('rembobiner')) { this.stop(); break; }
       this.tape.pop(); this.back += REW.every; this.left = Math.max(0, this.left - REW.every); this.gain = p.gain; this.put(p, t); moved = true;
     }
     if (moved) { this.t = G.t; G.tx = G.x; $('jam').firstChild.textContent = G.J ? G.J.n : 0; $('jam').classList.toggle('on', G.J?.st === 2 && G.J.n > 0); }
@@ -68,7 +68,7 @@ const Rew = {
     trauma = Math.max(trauma, .12); U.uS.value = G.s; buildPath();
   },
   stop() { this.ask = false; if (!this.on) return; this.slide(0); this.on = false; this.ptr = null; if (!this.back) return; this.acc = 0; this.wreck = []; if (this.fatal) G.cleanS = G.s; lastSlo = -9; slowmo(.9); if (G.story) Story.rewound(); },
-  hint: () => Rew.ready() ? device === 'key' ? 'Maintiens E pour rembobiner' : swipeRew() ? 'Glisse vers le bas ou maintiens ◀\uFE0E◀\uFE0E pour rembobiner' : 'Maintiens ◀\uFE0E◀\uFE0E pour rembobiner' : '',
+  hint: () => Rew.ready() ? device === 'key' ? tr('Maintiens {key} pour rembobiner', { key: nomTouche('rembobiner') }) : swipeRew() ? 'Glisse vers le bas ou maintiens ◀\uFE0E◀\uFE0E pour rembobiner' : 'Maintiens ◀\uFE0E◀\uFE0E pour rembobiner' : '',
   hud() { css('temps', '--g', Math.round(this.left / this.max() * 100) + '%'); css('temps', '--m', Math.round(REW.min / this.max() * 100) + '%'); $('temps').classList.toggle('on', this.slo || this.on); $('hud').classList.toggle('lent', this.slo); $('slo').classList.toggle('ready', this.canSlow()); $('slo').classList.toggle('on', this.slo); $('rew').classList.toggle('ready', this.ready()); $('rew').classList.toggle('on', this.on || this.ask); },
 };
 {
