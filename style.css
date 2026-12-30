@@ -9,8 +9,8 @@ button:focus-visible{outline:3px solid var(--cyan);outline-offset:3px}
 
 /* Affichage de course */
 #hud{position:fixed;inset:0;pointer-events:none;padding:calc(12px + var(--sat)) calc(16px + var(--sar)) calc(16px + var(--sab)) calc(16px + var(--sal));font-style:italic;font-weight:900;text-shadow:0 2px 0 #12052ecc,0 0 14px #12052e;font-variant-numeric:tabular-nums}
-#hud,#boost,#dog,#rew,#pauseBtn{opacity:0;visibility:hidden;transition:opacity .25s}
-[data-mode=run] :is(#hud,#boost,#dog,#rew,#pauseBtn),[data-mode=count] :is(#hud,#boost,#dog,#rew),[data-mode=pause] #hud,[data-mode=tuto] :is(#hud,#boost,#dog,#rew){opacity:1;visibility:visible}
+#hud,#boost,#dog,#rew,#slo,#whl,#pauseBtn{opacity:0;visibility:hidden;transition:opacity .25s}
+[data-mode=run] :is(#hud,#boost,#dog,#rew,#slo,#whl,#pauseBtn),[data-mode=count] :is(#hud,#boost,#dog,#rew,#slo,#whl),[data-mode=pause] #hud,[data-mode=tuto] :is(#hud,#boost,#dog,#rew,#slo,#whl){opacity:1;visibility:visible}
 .tl{position:absolute;display:grid;justify-items:start}
 #score{font-size:clamp(22px,5.6vw,34px);line-height:1.1}
 #mult{font-size:clamp(24px,7vw,42px);line-height:1;color:var(--sun);transform-origin:0 50%}
@@ -313,7 +313,7 @@ body.noir #hud [data-pace=late] #cpTxt,body.noir #ovMiss .done{color:var(--pink)
 @media(orientation:landscape){#frein{left:calc(5vw + var(--sal));translate:none}}
 @media(max-height:480px){#frein{min-height:74px;min-width:240px;bottom:calc(8vh + var(--sab));font-size:40px}} /* couché ou ordinateur : à gauche, la voiture et Akari restent visibles */
 [data-mode=pause] #frein{visibility:hidden}
-body.scene :is(#boost,#dog,#rew){visibility:hidden!important;opacity:0!important}
+body.scene :is(#boost,#dog,#rew,#slo,#whl){visibility:hidden!important;opacity:0!important}
 #hud.scene>:not(.tc,#voix),#hud.scene .tc>:not(#time){visibility:hidden}#hud.scene .tc{width:auto}#hud.scene #time{white-space:nowrap;animation:none;color:var(--ink)}
 #fin{position:fixed;inset:0;z-index:6;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:14px;padding:24px 20px calc(30px + var(--sab));pointer-events:none}
 #fin p{font-style:italic;font-weight:900;font-size:22px;-webkit-text-stroke:7px var(--night);paint-order:stroke fill}#fin b{font-size:clamp(44px,12vw,72px)}
@@ -321,7 +321,7 @@ body.scene :is(#boost,#dog,#rew){visibility:hidden!important;opacity:0!important
 @media(orientation:landscape){#fin{align-items:flex-start;padding-left:calc(5vw + var(--sal))}#fin div{width:min(28vw,400px)}}
 @media(max-height:480px){#fin{gap:6px;padding-block:14px}#fin .cta{font-size:19px}}
 @media(prefers-reduced-motion:reduce){#plates .redo,#vig{animation-duration:1ms}}
-/* Rembobinage : au-dessus du turbo, l'anneau montre la réserve */
+/* Rembobinage : à gauche au-dessus de DOGAAN, loin du pouce qui dirige ; sa réserve est la jauge TEMPS */
 #rew{position:fixed;right:calc(12px + var(--sar));bottom:calc(26px + var(--sab) + clamp(96px,25vw,124px));width:clamp(68px,17vw,84px);aspect-ratio:1;padding:0;z-index:3;touch-action:none}
 #rew svg{width:100%;display:block;overflow:visible}
 #rew circle{fill:#0a0a0bcc;stroke:#f7f5ee40;stroke-width:3}
@@ -351,11 +351,11 @@ body.ko:is([data-mode=run],[data-mode=tuto])::after{content:"";position:fixed;in
 @media(orientation:portrait){#vig.new.end:not(.wake) #vigImg{height:calc(100% - 118px - var(--sab))}}
 #plates b{position:absolute;z-index:3;background:var(--pink);color:#0a0a0b;font-style:italic;font-weight:900;left:0;top:0;padding:2px 9px;font-size:14px;line-height:20px}#plates button.new:enabled{border-color:var(--pink)}#plates button:disabled b{display:none}
 /* Clavier : la touche sur chaque bouton. Boutons masqués : il n'en reste que de petites jauges, non cliquables */
-:is(#boost,#dog,#rew) kbd{display:none;position:absolute;left:50%;bottom:-4px;translate:-50% 0;padding:0 7px;background:var(--ink);color:var(--night);font:700 14px/20px "Exo 2",sans-serif}
-.key :is(#boost,#dog,#rew) kbd{display:block}
+:is(#boost,#dog,#rew,#slo,#whl) kbd{display:none;position:absolute;left:50%;bottom:-4px;translate:-50% 0;padding:0 7px;background:var(--ink);color:var(--night);font:700 14px/20px "Exo 2",sans-serif}
+.key :is(#boost,#dog,#rew,#slo,#whl) kbd{display:block}
 .nobtn #pauseBtn{display:none}
-.nobtn :is(#boost,#dog,#rew){pointer-events:none;width:46px;min-height:0;left:auto;bottom:calc(20px + var(--sab))}.nobtn #dog{right:calc(92px + var(--sar))}.nobtn #rew{right:calc(158px + var(--sar))}.nobtn #boost{right:calc(26px + var(--sar))}
-.nobtn :is(#boost,#dog,#rew) kbd{bottom:-14px;padding:0 5px;font-size:12px;line-height:16px}
+.nobtn :is(#boost,#dog,#rew,#slo,#whl){pointer-events:none;width:46px;min-height:0;left:auto;bottom:calc(20px + var(--sab))}.nobtn #dog{right:calc(92px + var(--sar))}.nobtn #rew{right:calc(158px + var(--sar))}.nobtn #slo{right:calc(224px + var(--sar))}.nobtn #whl{display:none}.nobtn #boost{right:calc(26px + var(--sar))}
+.nobtn :is(#boost,#dog,#rew,#slo,#whl) kbd{bottom:-14px;padding:0 5px;font-size:12px;line-height:16px}
 .keys{display:grid;grid-template-columns:auto auto;justify-content:center;gap:2px 14px;margin:0;font-size:15px}.keys dt{text-align:right;font-weight:700}.keys dd{margin:0}
 @media(pointer:coarse){#hudBtn,#hudBtn2,.keys{display:none}}
 
@@ -401,7 +401,7 @@ body.ko:is([data-mode=run],[data-mode=tuto])::after{content:"";position:fixed;in
 /* Checkpoint : le nom de l'ambiance sur une petite pancarte, dans la même pile */
 #feed #big.sign{width:auto;align-self:flex-end;margin:3px;padding:6px 13px 7px;border:3px solid var(--night);outline:3px solid var(--ink);background:var(--night);font-size:17px;line-height:1.1;text-align:left;white-space:nowrap;-webkit-text-stroke:0}#big.sign small{margin-top:2px;font-size:14px}#feed #big.sign.go{animation-duration:2.2s}
 @media(orientation:landscape) and (max-height:480px){#feed #big.sign{padding:5px 8px;font-size:15px}#big.sign small{font-size:13px}}
-@media not all and (any-pointer:coarse){#swipeBtn,#swipeBtn2{display:none}} /* sans écran tactile, pas de geste à choisir */
+@media not all and (any-pointer:coarse){#swipeBtn,#swipeBtn2,#cmdBtn,#cmdBtn2{display:none}} /* sans écran tactile, pas de geste à choisir */
 /* Numéro de version, en bas à droite du garage */
 #version{position:fixed;right:calc(10px + var(--sar));bottom:calc(5px + var(--sab));font-size:12px;line-height:1.2;color:#c9c4bd;pointer-events:none}
 /* Tutoriel : la course figée reste visible, l'élément expliqué est cerclé */
@@ -413,3 +413,34 @@ body.ko:is([data-mode=run],[data-mode=tuto])::after{content:"";position:fixed;in
 [data-mode=tuto] #hint{opacity:0;transition:none}[data-mode=tuto]::after,[data-mode=tuto] :is(#feed *,#shout,#dog svg,#rew,.ono b){animation-play-state:paused!important}
 @media(max-height:480px){#tuto{padding-block:calc(14px + var(--sat)) calc(14px + var(--sab))}#tuto .case{padding:9px 16px 11px;gap:3px}#tuto .cta{min-height:44px;font-size:20px}#tuto h2{font-size:26px}#tuto p{font-size:17px}#tuto.low{justify-items:end}#tuto:not(.low):has(#tutoSpot:not([hidden])){justify-items:start}} /* téléphone couché : combo à gauche, boutons à droite */
 @media(prefers-reduced-motion:reduce){#tuto .case{animation:none}}
+
+/* Jauges TURBO et TEMPS, tout en bas : lisibles sans regarder les boutons. TEMPS porte un trait : le ralenti s'y arrête. */
+#jauges{position:absolute;left:calc(16px + var(--sal));right:calc(16px + var(--sar));bottom:calc(12px + var(--sab));display:flex;gap:16px}
+#jauges div{flex:1;display:flex;align-items:center;gap:7px}#jauges span{font-size:15px;line-height:20px;text-transform:uppercase;-webkit-text-stroke:4px var(--night);paint-order:stroke fill}
+#jauges i{position:relative;flex:1;height:11px;transform:skewX(-20deg);outline:2px solid var(--night);background:linear-gradient(var(--ink),var(--ink)) no-repeat 0/var(--g,0%) 100%,#5b5954}
+#temps i::after{content:"";position:absolute;inset:-3px auto -3px var(--m,25%);width:3px;background:var(--night)}
+#jauges .on span{color:var(--pink)}#jauges .on i{background-image:linear-gradient(var(--pink),var(--pink))}#nrj.low{opacity:.6}
+body:not(.few) #nrj,[data-mode=pause] #jauges{display:none}
+#hud.lent::before,#hud.lent::after{height:5%;transform:none}
+.bl{bottom:calc(46px + var(--sab))}#boost{bottom:calc(46px + var(--sab))}#dog{bottom:calc(132px + var(--sab))}#hint{bottom:calc(17% + 28px + var(--sab))}
+#rew{right:auto;left:calc(12px + var(--sal));bottom:calc(184px + var(--sab) + clamp(76px,20vw,96px))}
+#slo,#whl{position:fixed;right:calc(12px + var(--sar));bottom:calc(58px + var(--sab) + clamp(96px,25vw,124px));width:clamp(68px,17vw,84px);aspect-ratio:1;padding:0;z-index:3;touch-action:none}
+#whl{right:calc(20px + var(--sar) + clamp(96px,25vw,124px));bottom:calc(50px + var(--sab))}
+:is(#slo,#whl) svg{width:100%;display:block;overflow:visible}:is(#slo,#whl) circle{fill:#0a0a0bcc;stroke:#f7f5ee40;stroke-width:3}#slo path{fill:#ffffff70}#slo:is(.ready,.on) path,#whl path{fill:var(--ink)}
+#slo.on{transform:scale(.93)}#slo.on circle{fill:var(--pink)}.key #whl,.ko :is(#slo,#whl){display:none}
+.nobtn :is(#boost,#dog,#rew,#slo){bottom:calc(20px + var(--sab))}.nobtn #rew{left:auto;right:calc(158px + var(--sar))}
+@media(orientation:landscape){#jauges{left:50%;right:auto;translate:-50%;width:min(34vw,420px)}.bl{bottom:calc(18px + var(--sab))}#boost{bottom:calc(14px + var(--sab))}#dog{bottom:calc(104px + var(--sab))}#slo{bottom:calc(26px + var(--sab) + clamp(96px,25vw,124px))}#whl{bottom:calc(18px + var(--sab))}#rew{bottom:calc(156px + var(--sab) + clamp(76px,20vw,96px))}.few #jauges{width:min(46vw,460px)}}
+@media(max-height:480px){#dog{bottom:calc(14px + var(--sab))}#rew{bottom:calc(84px + var(--sab));width:72px}#slo{width:76px}#whl{right:calc(136px + var(--sar));bottom:calc(140px + var(--sab));width:72px}.few #dog{right:calc(12px + var(--sar))}}
+@media(max-height:380px){#rew{width:54px;bottom:calc(82px + var(--sab))}.few #rew{width:84px}}
+/* Commandes par gestes : il ne reste que DOGAAN ; le rembobinage revient au centre après un accident */
+.few :is(#boost,#slo,#whl),.few:not(.ko) #rew:not(.on){display:none}
+.few #rew{left:50%;translate:-50%;bottom:calc(52px + var(--sab));width:96px}
+@media(orientation:portrait){.few #rew{bottom:calc(124px + var(--sab))}}
+/* Vie privée Android : garder le garage en mémoire sous la politique, retour toujours visible. */
+#privacyOverlay{position:fixed;inset:0;z-index:30;background:#1f2433;color:#f7f5ee;display:flex;flex-direction:column;padding:var(--sat) var(--sar) var(--sab) var(--sal);box-sizing:border-box}
+#privacyOverlay[hidden]{display:none}
+#privacyOverlay header{flex:none;padding:6px 12px;border-bottom:1px solid #ffffff35}
+#privacyBack{font:700 16px system-ui,sans-serif;min-height:44px;padding:0 12px;background:#1f2433;color:#f7f5ee;border:1px solid #ff8a76;border-radius:4px;text-shadow:none}
+#privacyBody{min-height:0;flex:1;display:flex}
+#privacyBody iframe{width:100%;height:100%;border:0;flex:1;background:#1f2433}
+#pause .opts{flex-wrap:wrap;row-gap:0}

@@ -57,7 +57,8 @@ if (typeof document !== 'undefined') window.DogaanTrailer = mountTrailer(documen
       .then(r => { if (!r.ok) throw r.status; return r.blob(); }).then(b => blob = URL.createObjectURL(b));
     return { url, cancel() { stop.abort(); if (blob) URL.revokeObjectURL(blob); } };
   },
-  muted: () => typeof S !== 'undefined' && S.mute,
+  // Le mix du trailer est une seule piste audio ; le réglage Musique le coupe aussi.
+  muted: () => typeof S !== 'undefined' && (S.musicMute ?? S.mute),
   next: () => window.DogaanTitle?.show(),
   after: setTimeout, cancelAfter: clearTimeout
 });

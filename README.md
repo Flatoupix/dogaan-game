@@ -4,8 +4,8 @@
 
 Jeu de course arcade en 3D, style manga noir et orange, sur mobile et ordinateur.
 
-- Mobile : glisser un doigt pour diriger, double-tap pour le turbo, glisser vers le bas pour rembobiner (au choix à moto).
-- Clavier : flèches ou Q/D pour diriger, Espace pour le turbo, E maintenu pour rembobiner, F pour DOGAAN, Échap pour la pause.
+- Mobile : glisser un doigt pour diriger, glisser vers le haut pour le turbo, taper deux fois pour le ralenti, glisser vers le bas pour rembobiner (au choix à moto), deuxième pouce ou bouton ド pour DOGAAN. Le réglage « Commandes » affiche tous les boutons ou coupe les gestes.
+- Clavier : flèches ou Q/D pour diriger, Espace pour le turbo, E maintenu pour rembobiner, C pour le ralenti, F pour DOGAAN, Échap pour la pause.
 
 Application Android : voir les [releases](https://github.com/Flatoupix/dogaan-game/releases).
 

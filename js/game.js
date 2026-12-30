@@ -10,8 +10,8 @@ const KEY = 'caraddict', SAVE_V = 1;
 // w = répliques du rembobinage dites, end = vraie fin atteinte, sp = Astéroïdes déjà visités, n = défaites depuis la fin
 const freshHist = () => ({ v: 0, nw: [], l: 0, r: [], d: [], a: [], t: [], w: 0, end: 0, n: 0 });
 const freshStory = () => ({ car: 'vx', up: { v: 0, a: 0, d: 0, m: 0 }, cp: 0, dist: 0, best: 0, runs: 0, h: freshHist() }); // progression du mode Story ; les éclats (S.bank) sont communs aux deux modes
-const fresh = () => ({ v: SAVE_V, mode: 'story', story: freshStory(), best: 0, dist: 0, bank: 0, cars: ['vx', 'ron'], car: 'vx', runs: 0, mi: 3, act: [{ m: 0, t: 0 }, { m: 1, t: 0 }, { m: 2, t: 0 }], day: '', streak: 0, mute: false, duoCam: 'profil', cine: true, swipe: 'rembobinage', btn: true, gfx: 'Auto', calm: matchMedia('(prefers-reduced-motion: reduce)').matches });
-let S = (() => { for (const k of [KEY, KEY + '.bak']) try { const d = JSON.parse(localStorage.getItem(k)); if (d && d.v <= SAVE_V && Array.isArray(d.cars) && Array.isArray(d.act)) { const { style, nd, real, calm, ...o } = d; const f = freshStory(), { bank: old = 0, ...t } = o.story || {}; return { ...fresh(), ...o, bank: (o.bank || 0) + old, mode: o.mode || 'arcade', story: { ...f, ...t, up: { ...f.up, ...t.up }, h: { ...f.h, ...t.h } }, cars: d.cars.includes('ron') ? d.cars : [...d.cars, 'ron'] }; } } catch { } return fresh(); })();
+const fresh = () => ({ v: SAVE_V, mode: 'story', story: freshStory(), best: 0, dist: 0, bank: 0, cars: ['vx', 'ron'], car: 'vx', runs: 0, mi: 3, act: [{ m: 0, t: 0 }, { m: 1, t: 0 }, { m: 2, t: 0 }], day: '', streak: 0, mute: false, musicMute: false, fxMute: false, duoCam: 'profil', cine: true, swipe: 'rembobinage', cmd: 'gestes', btn: true, gfx: 'Auto', calm: matchMedia('(prefers-reduced-motion: reduce)').matches });
+let S = (() => { for (const k of [KEY, KEY + '.bak']) try { const d = JSON.parse(localStorage.getItem(k)); if (d && d.v <= SAVE_V && Array.isArray(d.cars) && Array.isArray(d.act)) { const { style, nd, real, calm, ...o } = d; const f = freshStory(), { bank: old = 0, ...t } = o.story || {}; const musicMute = o.musicMute ?? !!o.mute, fxMute = o.fxMute ?? !!o.mute; return { ...fresh(), ...o, musicMute, fxMute, mute: musicMute && fxMute, bank: (o.bank || 0) + old, mode: o.mode || 'arcade', story: { ...f, ...t, up: { ...f.up, ...t.up }, h: { ...f.h, ...t.h } }, cars: d.cars.includes('ron') ? d.cars : [...d.cars, 'ron'] }; } } catch { } return fresh(); })();
 // style, nd et real : réglages des anciens styles, ignorés. story.bank : ancienne bourse de la Story, versée une seule fois dans la bourse commune (la clé disparaît à la sauvegarde suivante)
 function save() { try { const o = localStorage.getItem(KEY); if (o) localStorage.setItem(KEY + '.bak', o); localStorage.setItem(KEY, JSON.stringify(S)); } catch { } }
 
@@ -278,7 +278,7 @@ const GOAL = 20; // checkpoint à atteindre en Story ; sa scène, le frein, est 
 const UPS = {
   v: { name: 'Vitesse', step: .16, cost: [220, 600, 1200, 2100, 3300], val: n => fmt(displaySpeed(74 * CARS[carI].speed * (1 + n * UPS.v.step))) + ' km/h' },
   a: { name: 'Accélération', step: .25, cost: [180, 450, 900, 1500, 2400], val: n => '+' + n * UPS.a.step * 100 + ' %' },
-  d: { name: 'Rembobinage', step: 1, cost: [220, 600, 1200, 2100, 3300], val: n => REW.max + n * UPS.d.step + ' s' },
+  d: { name: 'Temps', step: 1, cost: [220, 600, 1200, 2100, 3300], val: n => REW.max + n * UPS.d.step + ' s' },
   m: { name: 'Aimant', cost: [150, 380, 750, 1200, 1800], val: n => sec(magnetR(n)) + ' m' },
 };
 // SPD : gain de vitesse de base. Trafic, barrages et astéroïdes plus espacés et virages ramenés à l'allure d'origine : aller plus vite ne rend pas la route injouable.
@@ -329,7 +329,7 @@ function big(t, sub = '', sign = false) { const b = $('big'); b.classList.toggle
 function word(t) { const w = $('word'); w.textContent = tr(t); w.classList.remove('go'); void w.offsetWidth; w.classList.add('go'); }
 function addCombo(n = 1) { const m0 = G.mult; G.combo += n; G.maxCombo = Math.max(G.maxCombo, G.combo); G.comboT = G.comboM = Math.max(3, 4.2 - G.combo * .035); const raged = G.pw.hyper <= 0 && G.combo >= G.fury; if (raged) fury(); G.mult = Math.min(8, 1 + Math.floor(G.combo / 5)); G.st.maxMult = Math.max(G.st.maxMult, G.mult); if (G.mult > m0) { const e = $('mult'); e.animate([{ transform: 'scale(1.3) rotate(-5deg)' }, { transform: 'scale(1)' }], { duration: 340, easing: 'cubic-bezier(.2,1.6,.4,1)' }); if (!raged) word(WORDS[G.mult]); Snd.play('level', G.mult); fovKick = Math.max(fovKick, 4); }
   if (G.mult === 8 && G.dog < 100 && !(G.dg > 0) && !G.rush && !(G.J?.wall && G.J.st === 2)) { // le bouchon de la façade remplirait la jauge à lui seul
-    G.dog = Math.min(100, G.dog + n * DOGAAN.gain); if (G.dog >= 100) { if (!S.dog && !Tuto.due('dog')) big('DOGAAN prêt !', device === 'key' ? 'Touche F ou Entrée' : 'Appuie sur ド'); Snd.play('power'); buzz([20, 40, 20]); } } }
+    G.dog = Math.min(100, G.dog + n * DOGAAN.gain); if (G.dog >= 100) { if (!S.dog && !Tuto.due('dogaan')) big('DOGAAN prêt !', device === 'key' ? 'Touche F ou Entrée' : 'Appuie sur ド'); Snd.play('power'); buzz([20, 40, 20]); } } }
 // Le combo : chaque action alimente une cagnotte, multipliée puis encaissée quand la chaîne s'arrête. Un accident la fait perdre.
 const pts = n => { n *= PF(); G.pool += n; return '+' + fmt(n); };
 function act(name, base, n, c) { // enchaîner des actions différentes rapporte plus
@@ -344,7 +344,7 @@ function bank(end) {
 function lose() { if (G.pool * G.mult > 400) { pop(tr('Combo perdu -{n}', { n: fmt(G.pool * G.mult) }), LOSS); Snd.play('lost'); $('combo').animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(90px) rotate(14deg)', opacity: 0 }], { duration: 420 }); } G.pool = 0; G.combo = 0; G.mult = 1; G.comboT = 0; G.acts = []; G.fury = G.furyN; }
 function fury() { const g = G; g.furyN = Math.min(60, g.furyN + 8); g.hx = 0; g.pw.hyper = POWERS.hyper.dur; big('Fureur !', 'Pulvérise tout'); Snd.play('fury'); feel(.5, .08, 14); sqv -= 4; wheelie = 1; lag = 1.6; buzz([30, 30, 60]); }
 function dogaan() { // déclenché par le joueur, jauge pleine
-  const g = G; if (mode !== 'run' || g.dead || g.dog < 100 || g.sc || g.coast || g.rush || g.hang || g.fly || g.wr) return; g.dog = 0; g.dg = DOGAAN.dur; g.pw.hyper = Math.max(g.pw.hyper, g.dg); g.dgR = 0; S.dog = 1; GFX.dgT = 0;
+  const g = G; if (mode !== 'run' || g.dead || Rew.on || g.dog < 100 || g.sc || g.coast || g.rush || g.hang || g.fly || g.wr) return; g.dog = 0; g.dg = DOGAAN.dur; g.pw.hyper = Math.max(g.pw.hyper, g.dg); g.dgR = 0; S.dog = 1; GFX.dgT = 0;
   $('big').classList.remove('go'); $('shout').animate(S.calm ? [{ opacity: 1 }, { opacity: 1, offset: .8 }, { opacity: 0 }] : [{ opacity: 1, transform: 'scale(2.4) rotate(-9deg)' }, { opacity: 1, transform: 'scale(1) rotate(-4deg)', offset: .14 }, { opacity: 1, transform: 'scale(1.07) rotate(-4deg)', offset: .8 }, { opacity: 0, transform: 'scale(1.5) rotate(-4deg)' }], { duration: 1100, easing: 'ease-out' });
   Snd.play('tank'); Snd.play('fury'); Snd.slam(1.2, 300); slowmo(.5); feel(1, .14, 24); sqv -= 6; lag = 2.2; wheelie = 1; buzz([60, 30, 160]);
 }
@@ -399,9 +399,12 @@ function power(id) {
 }
 
 // ---------------------------------------------------------------- Contrôles
-const keys = new Set(), touch = { id: null, x: 0, x0: 0, y: 0, t: 0, used: false }, boosters = new Set();
+const keys = new Set(), touch = { id: null, x: 0, x0: 0, y: 0, t: 0 }, boosters = new Set();
 const doubleTap = createDoubleTap();
-const swipeRew = () => !moto() || S.swipe !== 'wheelie'; // glisser vers le bas : une seule action, toujours le rembobinage en voiture, au choix à moto (S.swipe)
+// Au doigt, S.cmd choisit : « gestes » (boutons turbo, ralenti et rembobinage retirés), « gestes et boutons » ou « boutons » seuls. DOGAAN garde toujours le sien.
+const CMDS = ['gestes', 'gestes et boutons', 'boutons'], gest = () => S.cmd !== 'boutons', few = () => device !== 'key' && S.cmd === 'gestes';
+const SWIPE = { d: 46, rew: 64 }; // px parcourus en moins de 200 ms ; rembobiner en pleine course demande un geste plus long et plus droit, pour ne pas partir en dirigeant
+const swipeRew = () => gest() && (!moto() || S.swipe !== 'wheelie'); // glisser vers le bas : une seule action, toujours le rembobinage en voiture, au choix à moto (S.swipe)
 let device = matchMedia('(pointer: coarse)').matches ? 'touch' : 'key';
 const kLeft = () => keys.has('ArrowLeft') || keys.has('KeyA'), kRight = () => keys.has('ArrowRight') || keys.has('KeyD'), kBoost = () => ['Space', 'ArrowUp', 'KeyW', 'ShiftLeft', 'ShiftRight'].some(k => keys.has(k)), kDown = () => keys.has('ArrowDown') || keys.has('KeyS'); // positions physiques : ZQSD marche aussi en AZERTY
 addEventListener('keydown', e => {
@@ -409,7 +412,7 @@ addEventListener('keydown', e => {
   if (game && ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Enter'].includes(e.code)) e.preventDefault();
   if (e.repeat) { if (!game && (e.code === 'Space' || e.code === 'Enter')) e.preventDefault(); return; } device = 'key'; keys.add(e.code);
   if (e.code === 'ArrowDown' || e.code === 'KeyS') wheelieUp(true);
-  if (e.code === 'KeyF' || e.code === 'Enter') dogaan(); if (e.code === 'KeyE') Rew.start();
+  if (e.code === 'KeyF' || e.code === 'Enter') dogaan(); if (e.code === 'KeyE') Rew.start(); if (e.code === 'KeyC') Rew.slow();
   if (e.code === 'Escape' || e.code === 'KeyP') mode === 'run' ? pause() : mode === 'pause' ? resume() : 0;
   if (e.key.toLowerCase() === 'm') toggleSound(); if (mode === 'over' && e.key.toLowerCase() === 'r') again();
   if (mode === 'menu' && $('pages').hidden && $('tuto').hidden) { if (e.code === 'ArrowLeft') pick(-1); if (e.code === 'ArrowRight') pick(1); }
@@ -421,19 +424,20 @@ const gl = $('gl');
 // Un tap sur le HUD ou un changement d'orientation ne compte jamais dans la séquence.
 document.addEventListener('pointerdown', e => { if (e.target !== gl) doubleTap.reset(); }, true);
 addEventListener('resize', doubleTap.reset);
-gl.addEventListener('pointerdown', e => { if (mode !== 'run' && mode !== 'count') return; device = e.pointerType === 'mouse' ? device : 'touch'; if (mode === 'run' && touch.id === null) doubleTap.down(e, performance.now()); else doubleTap.reset(); if (touch.id === null) { touch.id = e.pointerId; touch.x = touch.x0 = e.clientX; touch.y = e.clientY; touch.t = performance.now(); G.tx = G.x; try { gl.setPointerCapture(e.pointerId); } catch { } } else boosters.add(e.pointerId); });
+gl.addEventListener('pointerdown', e => { if (mode !== 'run' && mode !== 'count') return; device = e.pointerType === 'mouse' ? device : 'touch'; if (mode === 'run' && touch.id === null) { if (doubleTap.down(e, performance.now()) && gest()) Rew.slow(); } else doubleTap.reset(); if (touch.id === null) { touch.id = e.pointerId; touch.x = touch.x0 = e.clientX; touch.y = e.clientY; touch.t = performance.now(); G.tx = G.x; try { gl.setPointerCapture(e.pointerId); } catch { } } else if (gest()) dogaan(); }); // le deuxième pouce
 gl.addEventListener('pointermove', e => { if (e.pointerId !== touch.id || !G) return; doubleTap.move(e);
   if (Rew.on || Rew.ask) { touch.x = touch.x0 = e.clientX; touch.y = e.clientY; touch.t = performance.now(); return; } // pendant le retour, le doigt tient la bande et ne dirige pas
   const w = Math.min(innerWidth, 720); G.tx = clamp(G.tx + (e.clientX - touch.x) * 17 / (w * .58), -8.3, 8.3); touch.x = e.clientX;
-  const dy = e.clientY - touch.y, now = performance.now(); if (Math.abs(dy) > 46) {
+  if (!gest()) return;
+  const dy = e.clientY - touch.y, dx = Math.abs(e.clientX - touch.x0), now = performance.now(), rew = swipeRew() && !G.dead; if (dy < -SWIPE.d || dy > (rew ? SWIPE.rew : SWIPE.d)) { // un glisser en biais reste un virage
     if (dy < 0 && G.wa > 0) G.wh = 0; // roue levée, le geste vers le haut la repose au lieu de lancer le turbo
-    else { G.latch = dy < 0; if (dy > Math.abs(e.clientX - touch.x0)) swipeRew() ? Rew.start(e.pointerId) : wheelieUp(); } // un glisser en biais reste un virage
+    else if (-dy > dx) { if (!G.latch) G.latch = !G.coast && G.energy >= 12; else if (G.boostT > .6) G.latch = false; } // un second geste coupe le turbo
+    else if (dy > dx * (rew ? 2 : 1)) { G.latch = false; swipeRew() ? Rew.start(e.pointerId) : wheelieUp(); }
     touch.x0 = e.clientX; touch.y = e.clientY; touch.t = now;
   } else if (now - touch.t > 200) { touch.x0 = e.clientX; touch.y = e.clientY; touch.t = now; } });
 const up = e => {
   if (e.pointerId === touch.id) {
-    // Même verrou que le geste vers le haut : l'énergie et la simulation restent seules responsables du turbo.
-    if (mode === 'run' && doubleTap.up(e, performance.now()) && G && !G.coast && G.energy >= 12) G.latch = true;
+    if (mode === 'run') doubleTap.up(e, performance.now());
     touch.id = null;
   }
   boosters.delete(e.pointerId);
@@ -443,6 +447,8 @@ addEventListener('pointercancel', e => { doubleTap.reset(); if (e.pointerId === 
 gl.addEventListener('lostpointercapture', e => doubleTap.cancel(e));
 $('boost').addEventListener('pointerdown', e => { e.preventDefault(); doubleTap.reset(); if (e.pointerType !== 'mouse') device = 'touch'; G.latch = false; boosters.add(e.pointerId); }); // relâcher le bouton coupe aussi le turbo verrouillé
 $('dog').addEventListener('pointerdown', e => { e.preventDefault(); doubleTap.reset(); if (e.pointerType !== 'mouse') device = 'touch'; dogaan(); });
+$('slo').addEventListener('pointerdown', e => { e.preventDefault(); doubleTap.reset(); if (e.pointerType !== 'mouse') device = 'touch'; Rew.slow(); });
+$('whl').addEventListener('pointerdown', e => { e.preventDefault(); doubleTap.reset(); if (e.pointerType !== 'mouse') device = 'touch'; if (G.wa > 0) G.wh = 0; else wheelieUp(); });
 for (const ev of ['touchmove', 'gesturestart']) document.addEventListener(ev, e => { if (!e.target.closest || !e.target.closest('.veil')) e.preventDefault(); }, { passive: false }); addEventListener('contextmenu', e => e.preventDefault());
 
 // ---------------------------------------------------------------- Simulation
@@ -707,20 +713,20 @@ function hud() { if (G.sc) return put('time', Story.time(20, G.sc.late ? 8 : 7))
   if (g.rush) { put('cpTxt', S.rush ? tr('Record : {n}', { n: fmt(S.rush) }) : tr('Citerne dorée : +1 s')); L.style.transform = `scaleX(${clamp(g.t / 30, 0, 1).toFixed(3)})`; }
   if (g.sw) { put('cpTxt', tr('Points ×{n}, chrono arrêté', { n: roadF() })); L.style.transform = `scaleX(${clamp((g.s - g.sw.s0) / (g.sw.end - g.sw.s0), 0, 1).toFixed(3)})`; } if (g.sp) { put('cpTxt', tr('Astéroïdes')); L.style.transform = `scaleX(${clamp((g.s - g.sp.s0) / (g.sp.end - g.sp.s0), 0, 1).toFixed(3)})`; } $('hud').classList.toggle('sewer', !!(g.sw || g.sp || g.hang || g.fly));
   css('dog', '--g', Math.round(g.dg > 0 ? g.dg / DOGAAN.dur * 100 : g.dog)); $('dog').classList.toggle('ready', g.dog >= 100); $('dog').classList.toggle('on', g.dg > 0);
-  Rew.hud(); css('boost', '--g', Math.round(g.energy)); $('boost').classList.toggle('ready', g.energy >= 12); $('boost').classList.toggle('on', g.boost); css('tach', '--v', Math.round(clamp((g.v - 40) / 130, 0, 1) * 20) * 5 + '%'); $('hud').classList.toggle('fast', g.boost || g.pw.hyper > 0); $('hud').classList.toggle('ram', ramReady()); css('hud', '--k', g.mult);
+  Rew.hud(); css('boost', '--g', Math.round(g.energy)); css('nrj', '--g', Math.round(g.energy) + '%'); $('nrj').classList.toggle('on', g.boost); $('nrj').classList.toggle('low', g.energy < 12); $('boost').classList.toggle('ready', g.energy >= 12); $('boost').classList.toggle('on', g.boost); css('tach', '--v', Math.round(clamp((g.v - 40) / 130, 0, 1) * 20) * 5 + '%'); $('hud').classList.toggle('fast', g.boost || g.pw.hyper > 0); $('hud').classList.toggle('ram', ramReady()); css('hud', '--k', g.mult);
   if (g.story) put('tag', g.cp + (g.cp < GOAL ? ' / ' + GOAL : ''));
   const act = (g.pw.shield ? 's' : '') + (g.pw.magnet > 0 ? 'm' : ''); if (last.act !== act) { last.act = act; $('active').replaceChildren(...[['shield', g.pw.shield], ['magnet', g.pw.magnet > 0]].filter(q => q[1]).map(([k]) => { const d = document.createElement('div'); d.style.backgroundImage = `url(${badgeUrl[k]})`; d.dataset.k = k; if (POWERS[k].dur) d.append(document.createElement('i')); return d; })); }
   for (const d of $('active').children) if (d.firstChild) d.firstChild.style.transform = `scaleX(${Math.min(1, g.pw[d.dataset.k] / POWERS[d.dataset.k].dur)})`;
   const k = device === 'key'; let h = '';
   if (!S.dog && g.mult === 8 && g.dog < 100 && !(g.dg > 0) && !g.rush && !(g.J?.wall && g.J.st === 2)) h = 'Reste à ×8 : chaque action charge DOGAAN';
-  { const c = document.body.classList; c.toggle('key', k); c.toggle('nobtn', k && !S.btn); } // au doigt, les boutons reviennent toujours
+  { const c = document.body.classList; c.toggle('key', k); c.toggle('nobtn', k && !S.btn); c.toggle('few', few()); } // au doigt, les boutons reviennent toujours
   if (g.dead) h = Rew.on ? '' : Rew.hint(); document.body.classList.toggle('ko', !!g.dead);
   if (h) $('hint').textContent = tr(h); $('hint').classList.toggle('on', !!h);
 }
 function setMode(m) { doubleTap.reset(); mode = m; document.body.dataset.mode = m; $('over').hidden = m !== 'over'; $('pause').hidden = m !== 'pause'; $('tuto').hidden = m !== 'tuto'; $('log').hidden = true; $('logBtn').hidden = $('logBtn2').hidden = !Story.log.length; Snd.lvl = m === 'run' || m === 'count' ? 1 : 0; const f = { menu: 'play', over: 'again', pause: 'resume', tuto: 'tutoOk' }[m]; if (f) $(f).focus({ preventScroll: true }); else if (document.activeElement) document.activeElement.blur(); }
 let cd = 0;
 function start(daily = false) {
-  Snd.init(); const D = daily === true ? dayInfo() : null, rush = daily === 'rush', story = daily === 'story'; if (D) carI = D.car; else if (G.daily || rush || story) carI = myCar(); if (!D && !S.cars.includes(CARS[carI].id)) return; newGame(false, D, rush, story); if (!D) seed = Math.random() * 1000; zc.init = false; Snd.zone = 0; last.fk = false; Snd.startRun(); lag = lean = wheelie = sq = sqv = 0; $('word').classList.remove('go'); $('banked').classList.remove('go'); camX = 0; keys.clear(); boosters.clear(); touch.id = null; trauma = 0; sway = swv = camV = 0; Snd.moto = moto(); $('tag').hidden = !moto() && !story; $('tag').textContent = tr('Moto ×2'); delete last.tag; $('hud').classList.toggle('story', story); Story.leave(); Rew.reset(); if (story) Story.start(); $('dog').hidden = rush; kx = kvx = ky = kvy = sloT = shotK = 0; duoF = 1; lastSlo = lastBoom = lastPow = serieT = clock - 9; $('pops').replaceChildren(); $('big').classList.remove('go'); setMode('count'); cd = 3.2; cdN = 4; buildPath(); hud();
+  Snd.init(); const D = daily === true ? dayInfo() : null, rush = daily === 'rush', story = daily === 'story'; if (D) carI = D.car; else if (G.daily || rush || story) carI = myCar(); if (!D && !S.cars.includes(CARS[carI].id)) return; newGame(false, D, rush, story); if (!D) seed = Math.random() * 1000; zc.init = false; Snd.zone = 0; last.fk = false; Snd.startRun(); lag = lean = wheelie = sq = sqv = 0; $('word').classList.remove('go'); $('banked').classList.remove('go'); camX = 0; keys.clear(); boosters.clear(); touch.id = null; trauma = 0; sway = swv = camV = 0; Snd.moto = moto(); $('tag').hidden = !moto() && !story; $('tag').textContent = tr('Moto ×2'); delete last.tag; $('hud').classList.toggle('story', story); Story.leave(); Rew.reset(); if (story) Story.start(); $('dog').hidden = rush; $('whl').hidden = !moto(); kx = kvx = ky = kvy = sloT = shotK = 0; duoF = 1; lastSlo = lastBoom = lastPow = serieT = clock - 9; $('pops').replaceChildren(); $('big').classList.remove('go'); setMode('count'); cd = 3.2; cdN = 4; buildPath(); hud();
 }
 let cdN = 4;
 const myCar = () => Math.max(0, CARS.findIndex(c => c.id === (S.mode === 'story' ? S.story : S).car)), again = () => start(G.rush ? 'rush' : G.story ? 'story' : !!G.daily);
@@ -762,14 +768,18 @@ function refresh() {
   { const D = dayInfo(), d = dayRec(); $('dayTxt').textContent = d.n ? tr('Record {n}', { n: fmt(d.best) }) : tr('En {car}', { car: CARS[D.car].name }); $('rushTxt').textContent = S.rush ? tr('Record {n}', { n: fmt(S.rush) }) : tr('30 s de carnage'); }
   $('missions').innerHTML = S.act.map(a => `<li>${mText(a)}<span>+${mPay(a)}</span></li>`).join('');
   { const v = S.calm ? 'fixe' : S.duoCam === 'proche' ? 'rapprochée' : 'de profil', full = tr('Trou de souris : caméra {view}', { view: tr(v) }); $('duoBtn').textContent = full; $('duoBtn2').textContent = tr('Caméra : {view}', { view: tr(S.calm ? v : S.duoCam) }); $('duoBtn2').setAttribute('aria-label', full); for (const i of ['duoBtn', 'duoBtn2']) { $(i).disabled = moto() && S.calm; if (!moto()) { $(i).textContent = tr('Ralenti des frôlements : {state}', { state: tr(S.cine ? 'activé' : 'désactivé') }); $(i).removeAttribute('aria-label'); } } } // un seul bouton : la caméra à moto, le ralenti en voiture
-  for (const i of ['swipeBtn', 'swipeBtn2']) { $(i).hidden = !moto(); $(i).textContent = tr('Glisser vers le bas : {action}', { action: tr(S.swipe) }); }
-  for (const i of ['sndBtn', 'sndBtn2']) $(i).textContent = tr(S.mute ? 'Activer le son' : 'Couper le son'); for (const i of ['hudBtn', 'hudBtn2']) $(i).textContent = tr(S.btn ? 'Boutons : affichés' : 'Boutons : masqués'); for (const i of ['gfxBtn', 'gfxBtn2']) $(i).textContent = tr('Qualité : {level}', { level: tr(S.gfx) }); for (const i of ['tutoBtn', 'tutoBtn2']) $(i).textContent = tr(S.tuto ? 'Tutoriels : activés' : 'Tutoriels : désactivés'); fullLabel();
+  for (const i of ['cmdBtn', 'cmdBtn2']) $(i).textContent = tr('Commandes : {mode}', { mode: tr(S.cmd) });
+  for (const i of ['swipeBtn', 'swipeBtn2']) { $(i).hidden = !moto() || !gest(); $(i).textContent = tr('Glisser vers le bas : {action}', { action: tr(S.swipe) }); }
+  for (const [ids, off, label] of [[['musicBtn', 'musicBtn2'], S.musicMute, S.musicMute ? 'Musique : coupée' : 'Musique : activée'], [['sndBtn', 'sndBtn2'], S.fxMute, S.fxMute ? 'Effets : coupés' : 'Effets : activés']]) for (const i of ids) { $(i).textContent = tr(label); $(i).setAttribute('aria-pressed', !off); } for (const i of ['hudBtn', 'hudBtn2']) $(i).textContent = tr(S.btn ? 'Boutons : affichés' : 'Boutons : masqués'); for (const i of ['gfxBtn', 'gfxBtn2']) $(i).textContent = tr('Qualité : {level}', { level: tr(S.gfx) }); for (const i of ['tutoBtn', 'tutoBtn2']) $(i).textContent = tr(S.tuto ? 'Tutoriels : activés' : 'Tutoriels : désactivés'); fullLabel();
 }
 // En Story, seulement les voitures déjà débloquées : pas de moto, pas d'achat
 const rides = id => S.mode !== 'story' || S.cars.includes(id) && !CARS.find(c => c.id === id)?.moto;
 function setGame(m) { Snd.init(); S.mode = m; carI = myCar(); save(); Snd.play('ui'); refresh(); }
 function pick(d) { Snd.init(); do carI = (carI + d + CARS.length) % CARS.length; while (!rides(CARS[carI].id)); if (S.cars.includes(CARS[carI].id)) { (S.mode === 'story' ? S.story : S).car = CARS[carI].id; save(); } Snd.play('ui'); refresh(); }
-function toggleSound() { S.mute = !S.mute; Snd.mute(S.mute); save(); refresh(); }
+function audioSettings() { S.mute = S.musicMute && S.fxMute; Snd.muteMusic(S.musicMute); Snd.muteEffects(S.fxMute); save(); refresh(); }
+function toggleSound() { S.musicMute = S.fxMute = !S.mute; audioSettings(); } // M et le bouton du titre restent le raccourci global
+function toggleMusic() { S.musicMute = !S.musicMute; audioSettings(); }
+function toggleEffects() { S.fxMute = !S.fxMute; audioSettings(); }
 const on = (id, f) => $(id).addEventListener('click', f);
 on('play', () => { Snd.init(); const c = CARS[carI]; if (S.cars.includes(c.id)) return Tuto.play(S.mode === 'story' ? 'story' : false); if (S.bank < c.price) return Snd.play('no'); S.bank -= c.price; S.cars.push(c.id); S.car = c.id; save(); Snd.play('buy'); refresh(); });
 for (const m of ['story', 'arcade']) on(m, () => setGame(m)); for (const i of ['ups', 'ovUps']) on(i, e => { const k = e.target.closest('[data-up]')?.dataset.up; if (k) buyUp(k); });
@@ -777,12 +787,13 @@ on('pagesBtn', () => Story.open()); on('pagesOk', () => Story.pagesOk()); on('go
 on('prev', () => pick(-1)); on('nextc', () => pick(1)); on('again', again); on('daily', () => Tuto.play(true)); on('rush', () => Tuto.play('rush')); on('toMenu', menu); on('pauseBtn', () => mode === 'run' && pause()); on('resume', resume); on('quit', () => over());
 for (const i of ['duoBtn', 'duoBtn2']) on(i, () => { if (moto()) S.duoCam = S.duoCam === 'proche' ? 'profil' : 'proche'; else S.cine = !S.cine; save(); refresh(); Snd.play('ui'); });
 for (const i of ['swipeBtn', 'swipeBtn2']) on(i, () => { S.swipe = S.swipe === 'wheelie' ? 'rembobinage' : 'wheelie'; save(); refresh(); Snd.play('ui'); });
+for (const i of ['cmdBtn', 'cmdBtn2']) on(i, () => { S.cmd = CMDS[(CMDS.indexOf(S.cmd) + 1) % CMDS.length]; save(); refresh(); if (mode === 'pause') hud(); Snd.play('ui'); });
 // Plein écran du navigateur ; absent là où il est impossible (iPhone, application, page intégrée)
 function fullLabel() { for (const i of ['fullBtn', 'fullBtn2']) { $(i).hidden = !document.fullscreenEnabled; $(i).textContent = tr(document.fullscreenElement ? 'Quitter le plein écran' : 'Plein écran'); } }
 document.addEventListener('fullscreenchange', fullLabel);
 for (const i of ['fullBtn', 'fullBtn2']) on(i, () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen({ navigationUI: 'hide' })).catch(() => { }); Snd.play('ui'); });
 for (const i of ['gfxBtn', 'gfxBtn2']) on(i, () => { S.gfx = LEVELS[(LEVELS.indexOf(S.gfx) + 1) % LEVELS.length]; save(); setQuality(); refresh(); Snd.play('ui'); });
-on('sndBtn', toggleSound); on('sndBtn2', toggleSound); for (const i of ['hudBtn', 'hudBtn2']) on(i, () => { S.btn = !S.btn; save(); refresh(); Snd.play('ui'); });
+for (const i of ['musicBtn', 'musicBtn2']) on(i, toggleMusic); for (const i of ['sndBtn', 'sndBtn2']) on(i, toggleEffects); for (const i of ['hudBtn', 'hudBtn2']) on(i, () => { S.btn = !S.btn; save(); refresh(); Snd.play('ui'); });
 
 for (const button of document.querySelectorAll('[data-lang]')) button.addEventListener('click', () => {
   if (button.dataset.lang === document.documentElement.lang) return;
@@ -819,7 +830,7 @@ function frame(now) {
 function tick(raw, now = performance.now()) {
   { const f = G.duo ? G.duo.f : G.wr ? wrF() : 1; duoF += (f - duoF) * (1 - Math.exp(-raw * (G.duo ? 22 : G.wr ? 12 : 7))); }
   const cam = sloT > 0 ? 1 - .8 * Math.pow(sloT / sloD, .6) : 1; sloT = Math.max(0, sloT - (now < stopUntil ? 0 : raw));
-  const dt = raw * (now < stopUntil ? .04 : Math.min(cam, duoF)); // arrêt sur image, puis ralenti qui se relâche
+  const dt = raw * (now < stopUntil ? .04 : Math.min(cam, duoF, Rew.flow(raw))); // arrêt sur image, puis ralenti qui se relâche
   if (mode === 'count') countdown(raw);
   if (Rew.on) Rew.play(raw); else if (mode !== 'over' && !G.dead) { let r = dt; while (r > .0001) { const h = Math.min(r, 1 / 60); step(h); r -= h; if (mode === 'over' || G.dead) break; } } else { if (mode === 'run' && (Rew.wait -= raw) <= 0) over(); const d = mode === 'run' ? dt : raw; G.v *= Math.exp(-d * 2); G.s = Math.min(G.s + G.v * d, G.cpS[G.cp] - 4); if (G.dead) { G.fall += (-G.dead * 1.45 - G.fall) * (1 - Math.exp(-d * 8)); G.wa *= Math.exp(-d * 6); traffic(d, 0); if (G.crush) wreckStep(d); } U.uS.value = G.s; buildPath(); stepFx(d); if (mode === 'run') Rew.recWreck(d); }
   if (mode === 'run') { Snd.lvl = G.boost || G.pw.hyper > 0 ? 1.6 : G.mult >= 3 ? 1.2 : 1; Snd.lead = G.pw.hyper > 0 ? 2 : G.mult >= 4 ? 1 : 0; }
@@ -833,5 +844,5 @@ addEventListener('resize', () => GFX.r && fit());
   try { await Promise.race([document.fonts.load('italic 900 100px "Exo 2"'), new Promise(r => setTimeout(r, 1500))]); } catch { }
   try { initGfx(gl); } catch (e) { console.error(e); window.DogaanTitle?.cancel(); window.DogaanTrailer?.cancel(); $('fail').hidden = false; return; }
   gl.addEventListener('webglcontextlost', e => { e.preventDefault(); if (mode === 'run') pause(); }); gl.addEventListener('webglcontextrestored', () => { GFX.w = 0; resizeGfx(); });
-  Snd.on = !S.mute; GFX.calm = S.calm; setQuality(); menu(); daily(); window.DogaanTitle?.ready({music:()=>{Snd.init();Snd.track(0);},muted:()=>S.mute,toggle:()=>toggleSound()}); requestAnimationFrame(frame);
+  Snd.muteMusic(S.musicMute); Snd.muteEffects(S.fxMute); GFX.calm = S.calm; setQuality(); menu(); daily(); window.DogaanTitle?.ready({music:()=>{Snd.init();Snd.track(0);},muted:()=>S.mute,toggle:()=>toggleSound()}); requestAnimationFrame(frame);
 })();
