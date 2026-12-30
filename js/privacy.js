@@ -6,7 +6,7 @@ function mountDogaanPrivacy(doc, translate = text => text) {
   let link, inertBefore = [];
   function close() {
     if (panel.hidden) return false;
-    panel.hidden = true; body.replaceChildren();
+    panel.hidden = true; if (panel.open) panel.close(); body.replaceChildren();
     doc.removeEventListener('keydown', onKey, true);
     for (const [el, old] of inertBefore) el.inert = old;
     inertBefore = [];
@@ -21,15 +21,17 @@ function mountDogaanPrivacy(doc, translate = text => text) {
     inertBefore = Array.from(doc.body.children).filter(el => el !== panel && el.tagName !== 'SCRIPT').map(el => [el, el.inert]);
     for (const [el] of inertBefore) el.inert = true;
     doc.addEventListener('keydown', onKey, true);
+    if (typeof panel.showModal === 'function') panel.showModal();
     back.focus({ preventScroll: true });
   }
   back.addEventListener('click', close);
+  panel.addEventListener('cancel', e => { e.preventDefault(); close(); });
   return {
     mount(url) {
       if (link) return;
       link = doc.createElement('button'); link.id = 'confid'; link.type = 'button'; link.className = 'link';
       link.textContent = translate('Vie privée'); link.addEventListener('click', () => open(url));
-      doc.querySelector('#menu .opts').append(link);
+      doc.querySelector('#optionsLegal').append(link);
     },
     close
   };

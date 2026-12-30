@@ -409,7 +409,7 @@ let device = matchMedia('(pointer: coarse)').matches ? 'touch' : 'key';
 const toucheTenue = a => Clavier.tenue(S.clavier, keys, a), nomTouche = a => Clavier.nom(S.clavier, a, tr);
 const kLeft = () => toucheTenue('gauche'), kRight = () => toucheTenue('droite'), kBoost = () => toucheTenue('turbo'), kDown = () => toucheTenue('wheelie');
 addEventListener('keydown', e => {
-  if (Benchmark.enfant || Benchmark.ouvert() || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || $('keySettings').open || !$('privacyOverlay').hidden || !$('pages').hidden || !$('log').hidden || !$('tuto').hidden || e.target?.matches?.('input,textarea,select,[contenteditable=true]')) return;
+  if (Benchmark.enfant || Benchmark.ouvert() || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || $('keySettings').open || $('optionsPanel').open || !$('privacyOverlay').hidden || !$('pages').hidden || !$('log').hidden || !$('tuto').hidden || e.target?.matches?.('input,textarea,select,[contenteditable=true]')) return;
   const game = mode === 'run' || mode === 'count', a = Clavier.action(S.clavier, e.code);
   if (game && a) e.preventDefault(); // pas de défilement pour un raccourci de jeu
   if (e.repeat) return;
@@ -732,7 +732,7 @@ function hud() { if (G.sc) return put('time', Story.time(20, G.sc.late ? 8 : 7))
   if (g.dead) h = Rew.on ? '' : Rew.hint(); document.body.classList.toggle('ko', !!g.dead);
   if (h) $('hint').textContent = tr(h); $('hint').classList.toggle('on', !!h);
 }
-function setMode(m) { doubleTap.reset(); if (m !== 'run' && m !== 'count') keys.clear(); mode = m; document.body.dataset.mode = m; $('over').hidden = m !== 'over'; $('pause').hidden = m !== 'pause'; $('tuto').hidden = m !== 'tuto'; $('log').hidden = true; $('logBtn').hidden = $('logBtn2').hidden = !Story.log.length; Snd.lvl = m === 'run' || m === 'count' ? 1 : 0; const f = { menu: 'play', over: 'again', pause: 'resume', tuto: 'tutoOk' }[m]; if (f) $(f).focus({ preventScroll: true }); else if (document.activeElement) document.activeElement.blur(); }
+function setMode(m) { if ($('optionsPanel').open) $('optionsPanel').close(); doubleTap.reset(); if (m !== 'run' && m !== 'count') keys.clear(); mode = m; document.body.dataset.mode = m; $('over').hidden = m !== 'over'; $('pause').hidden = m !== 'pause'; $('tuto').hidden = m !== 'tuto'; $('log').hidden = true; $('logBtn').hidden = $('logBtn2').hidden = !Story.log.length; Snd.lvl = m === 'run' || m === 'count' ? 1 : 0; const f = { menu: 'play', over: 'again', pause: 'resume', tuto: 'tutoOk' }[m]; if (f) $(f).focus({ preventScroll: true }); else if (document.activeElement) document.activeElement.blur(); }
 let cd = 0;
 function start(daily = false) {
   Snd.init(); const D = daily === true ? dayInfo() : null, rush = daily === 'rush', story = daily === 'story'; if (D) carI = D.car; else if (G.daily || rush || story) carI = myCar(); if (!D && !S.cars.includes(CARS[carI].id)) return; newGame(false, D, rush, story); if (!D) seed = Math.random() * 1000; zc.init = false; Snd.zone = 0; last.fk = false; Snd.startRun(); lag = lean = wheelie = sq = sqv = 0; $('word').classList.remove('go'); $('banked').classList.remove('go'); camX = 0; keys.clear(); boosters.clear(); touch.id = null; trauma = 0; sway = swv = camV = 0; Snd.moto = moto(); $('tag').hidden = !moto() && !story; $('tag').textContent = tr('Moto ×2'); delete last.tag; $('hud').classList.toggle('story', story); Story.leave(); Rew.reset(); if (story) Story.start(); $('dog').hidden = rush; $('whl').hidden = !moto(); kx = kvx = ky = kvy = sloT = shotK = 0; duoF = 1; lastSlo = lastBoom = lastPow = serieT = clock - 9; $('pops').replaceChildren(); $('big').classList.remove('go'); setMode('count'); cd = 3.2; cdN = 4; buildPath(); hud();
@@ -740,7 +740,7 @@ function start(daily = false) {
 let cdN = 4;
 const myCar = () => Math.max(0, CARS.findIndex(c => c.id === (S.mode === 'story' ? S.story : S).car)), again = () => start(G.rush ? 'rush' : G.story ? 'story' : !!G.daily);
 function countdown(dt) { cd -= dt * 1.55; const n = Math.ceil(cd); if (n < cdN) { cdN = n; if (n > 0 && n < 4) { big(String(n)); Snd.play('count'); } if (n <= 0) { big('Fonce !', G.daily ? 'Défi du jour' : G.rush ? 'Vise les citernes dorées : +1 s' : moto() ? 'Points ×2' : G.story ? tr('Objectif : checkpoint {n}', { n: GOAL }) : ''); Snd.play('go'); feel(.3, 0, 10); setMode('run'); } } }
-function pause() { refresh(); Rew.stop(); setMode('pause'); Snd.drive(0, false, false); } function resume() { if (Benchmark.fermer()) return; if ($('keySettings').open) { $('keySettings').close(); return; } keys.clear(); lastT = performance.now(); setMode('run'); }
+function pause() { refresh(); Rew.stop(); setMode('pause'); Snd.drive(0, false, false); } function resume() { if (Benchmark.fermer()) return; if ($('keySettings').open) { $('keySettings').close(); return; } if (fermerOptions()) return; keys.clear(); lastT = performance.now(); setMode('run'); }
 function over() {
   Story.leave(); if (G.dead) Snd.hush(false); bank(true); const g = G, st = g.st, left = Math.round(g.cpS[g.cp] - g.s), dy = g.daily && (S.dy && S.dy.d === g.daily.k ? { ...S.dy } : { d: g.daily.k, best: 0, n: 0, medal: 0 }), W = g.story ? S.story : S, best0 = dy ? dy.best : g.rush ? S.rush || 0 : g.story ? W.cp : S.best, res = g.story ? st.cps : g.score, rec = res > best0; setMode('over'); Snd.play('over'); Snd.drive(0, false, false);
   const pay = st.orbs + st.cps * 25 + (g.rush ? Math.floor(g.J.n / 10) : 0), earned = pay - (g.paid || 0); g.paid = pay; S.bank += earned; if (!g.counted) { S.runs++; if (g.story) W.runs++; g.counted = true; }
@@ -790,6 +790,19 @@ function toggleSound() { S.musicMute = S.fxMute = !S.mute; audioSettings(); } //
 function toggleMusic() { S.musicMute = !S.musicMute; audioSettings(); }
 function toggleEffects() { S.fxMute = !S.fxMute; audioSettings(); }
 const on = (id, f) => $(id).addEventListener('click', f);
+// Un seul écran de réglages, accessible depuis le garage et la pause sans changer de mode.
+let optionsOrigin = null;
+function ouvrirOptions(e) {
+  if (!['menu','pause'].includes(mode) || $('optionsPanel').open) return;
+  optionsOrigin = e.currentTarget; keys.clear(); doubleTap.reset();
+  $('optionsGarage').hidden = mode !== 'menu'; $('optionsPause').hidden = mode !== 'pause';
+  refresh(); $('optionsPanel').showModal(); $('optionsPanel').scrollTop = 0;
+  $('optionsClose').focus({ preventScroll: true }); Snd.play('ui');
+}
+function fermerOptions() { if (!$('optionsPanel').open) return false; $('optionsPanel').close(); return true; }
+for (const id of ['optionsBtn','optionsBtn2']) on(id, ouvrirOptions);
+on('optionsClose', fermerOptions);
+$('optionsPanel').addEventListener('close', () => { keys.clear(); doubleTap.reset(); if (optionsOrigin?.isConnected && optionsOrigin.getClientRects().length && ['menu','pause'].includes(mode)) optionsOrigin.focus({ preventScroll: true }); optionsOrigin = null; });
 // Un panneau distinct du HUD : la touche pressée ne doit jamais agir sur la course.
 let choixTouche = null;
 const titreTouche = a => tr(Clavier.titres[a]);
