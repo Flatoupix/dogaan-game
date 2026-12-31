@@ -535,3 +535,32 @@ body:not(.few) #nrj,[data-mode=pause] #jauges{display:none}
 .volumeGauge output{font-size:12px;font-weight:800;min-width:42px;text-align:right}
 .volumeRange{position:absolute;inset:0 50px 0 10px;width:calc(100% - 60px);height:100%;margin:0;opacity:0;cursor:pointer;touch-action:pan-y}
 .volumeGauge:focus-within{outline:2px solid var(--pink);outline-offset:-3px}
+
+/* Le palier et la réserve sont distincts : trois petits segments, à côté de la jauge. */
+body:not(.few) #nrj{display:flex}
+#jauges #nrj .turboLevels{flex:0 0 auto;display:flex;gap:2px;align-items:center}
+.turboLevels b{display:block;width:8px;height:12px;background:var(--ink);border:1px solid var(--night);transform:skewX(-15deg)}
+.turboLevels b.on{background:var(--pink)}
+#nrj{min-width:0}#nrj i{min-width:15px}
+body:not(.nobtn):not(.few) #boost{width:clamp(72px,19vw,90px)}
+#boost[data-level="1"]::after,#boost[data-level="2"]::after,#boost[data-level="3"]::after{content:attr(data-level);position:absolute;right:5px;top:3px;background:var(--night);color:var(--pink);border:1px solid var(--pink);font-weight:900;padding:0 5px}
+@media(orientation:landscape){#jauges{width:min(47vw,470px)}}
+
+/* Fragments d'encre : courts, sans halo, qui convergent vers la réserve réellement reçue. */
+#rechargeFX{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.recharge-particule{position:absolute;display:block;width:12px;height:7px;background:var(--pink);border:1.5px solid var(--night);pointer-events:none;opacity:0;animation:recharge-vol var(--duree,380ms) var(--delai,0ms) linear both}
+.recharge-particule.temps,.recharge-particule.chrono{background:var(--ink);width:9px;height:9px}
+@keyframes recharge-vol{
+  0%{opacity:0;transform:translate(0,0) rotate(-30deg) scale(.8)}
+  12%{opacity:1}
+  36%{opacity:1;transform:translate(var(--mx),var(--my)) rotate(36deg) scale(1)}
+  87%{opacity:1}
+  100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(75deg) scale(.35)}
+}
+@media(prefers-reduced-motion:reduce){#rechargeFX{display:none}}
+
+/* Le blanc en mode différence inverse uniquement l'épaisseur de l'anneau.
+   Placé directement après le canvas, il n'inverse pas le texte du HUD. */
+#turboOnde{position:fixed;pointer-events:none;border:10px solid #fff;border-radius:50%;background:transparent;mix-blend-mode:difference;transform:translate(-50%,-50%);box-sizing:border-box}
+body:not([data-mode=run]) #turboOnde,body.ko #turboOnde{display:none!important}
+@media(prefers-reduced-motion:reduce){#turboOnde{display:none!important}}

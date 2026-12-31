@@ -2,7 +2,7 @@
 'use strict';
 const Clavier = (() => {
   const PRESETS = Object.freeze({ gauche: 'ArrowLeft', droite: 'ArrowRight', turbo: 'ArrowUp', rembobiner: 'ArrowDown', dogaan: 'Space', ralenti: 'KeyF', wheelie: 'KeyS', pause: 'Escape' });
-  const ALIAS = Object.freeze({ KeyA: 'gauche', KeyD: 'droite', KeyW: 'turbo', ShiftLeft: 'turbo', ShiftRight: 'turbo', KeyP: 'pause' });
+  const ALIAS = Object.freeze({ KeyA: 'gauche', KeyD: 'droite', KeyW: 'turbo', KeyP: 'pause' });
   const actions = Object.keys(PRESETS);
   const titres = { gauche: 'Gauche', droite: 'Droite', turbo: 'Turbo', rembobiner: 'Rembobiner', dogaan: 'DOGAAN', ralenti: 'Ralenti', wheelie: 'Wheelie', pause: 'Pause' };
   const pictos = { ArrowLeft: '←', ArrowRight: '→', ArrowUp: '↑', ArrowDown: '↓', Space: 'Espace', Escape: 'Échap' };
