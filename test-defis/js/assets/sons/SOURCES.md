@@ -7,3 +7,12 @@ Ces fichiers sont des dérivés de préécoutes HQ publiquement accessibles sur 
 - Les banques MP3 sont contiguës avec un silence de garde de 100 ms ; les JSON décrivent les plages en secondes. Pas d'appel à Openverse ou Freesound pendant une partie.
 
 - Crash : [squareal — Car Crash](https://freesound.org/people/squareal/sounds/237375/), créé à partir de bruits de débris et impact métallique ; préécoute 4,367 s. Crissement 0–0,405 s ; impact à partir de 0,400 s (attaque mesurée à ~0,410 s, pic à ~0,440 s), coupure après 3,55 s de la source. Les deux fichiers sont indépendants.
+
+## Camions et turbo (#111) — prototype
+Montages mono à 24 kHz, garde de 120 ms entre les extraits. Plages repérées dans les fichiers JSON. Pic limité et fondus courts ; le transitoire du crash validé reste la base des impacts camion, renforcé par un souffle d'air et un grave, sans bruit de couvercle.
+- [squareal — Car Crash](https://freesound.org/people/squareal/sounds/237375/), extrait déjà crédité ci-dessus, dérivés pour les nouveaux impacts.
+- [morganpurkis — Explosion.wav](https://freesound.org/people/morganpurkis/sounds/388329/) et [tommccann — Explosion_01.wav](https://freesound.org/people/tommccann/sounds/235968/), conceptions sonores originales CC0 (citernes et explosions secondaires).
+- [mcpable — Slips air release v2](https://freesound.org/people/mcpable/sounds/131933/) et [v3](https://freesound.org/people/mcpable/sounds/131932/), [Singular_Estudio — Train air release between cars](https://freesound.org/people/Singular_Estudio/sounds/136462/) (souffles d'air comprimé réels).
+- [EwanPenman11 — Turbo Spooling and Blow Off.WAV](https://freesound.org/people/EwanPenman11/sounds/659544/), deux segments du passage d'une voiture turbo, mélangés avec les souffles d'air comprimé ; trois paliers sans note musicale.
+- [kyles — truck horn blasts aggressive.flac](https://freesound.org/people/kyles/sounds/637920/), deux coups de klaxon courts.
+Toutes ces pages indiquaient CC0 le 31/12/2026 ; utilisation des préécoutes HQ, pas d'appel réseau dans le jeu.

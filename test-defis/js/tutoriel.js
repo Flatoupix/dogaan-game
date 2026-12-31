@@ -1,29 +1,92 @@
-// Tutoriel (#51) : à la première rencontre d'une mécanique, un encart fige la course, chrono compris, jusqu'à « Compris ».
-// S.tuto : absent = jamais demandé, false = refusé, tableau = accepté, avec les encarts déjà vus. Le remettre en marche les remontre tous.
+// #99 : découverte après usage réel. Rien ne conditionne les actions à la découverte.
 'use strict';
 const Tuto = {
-  at: -9, // heure de course du dernier encart : deux encarts ne s'enchaînent jamais, sauf ceux marqués now, liés à un instant
-  // when = moment où la mécanique devient utile ; spot = élément montré à l'écran, ou fonction qui le donne ; text(k) : k = clavier. Le premier de la liste l'emporte.
-  CARDS: [
-    { id: 'rew', now: true, spot: 'rew', title: 'Rembobinage', when: g => g.dead && Rew.ready() && Rew.wait <= REW.wait - REW.hold, text: k => k ? tr('Maintiens {key} : tu reviens avant l’accident.', { key: nomTouche('rembobiner') }) : swipeRew() ? 'Glisse vers le bas sans lâcher, ou maintiens ce bouton : tu reviens avant l’accident.' : 'Maintiens ce bouton : tu reviens avant l’accident.' },
-    { id: 'cine', now: true, title: 'Frôlement au ralenti', when: g => g.duo && shot.cine && shot.p > .3, text: () => 'Frôler à plus de 250 km/h ralentit le temps. Tu peux couper cet effet dans les options.' },
-    { id: 'steer', title: 'Diriger', when: () => true, text: k => k ? tr('{left} / {right} pour diriger. Raccourcis modifiables dans les options.', { left: nomTouche('gauche'), right: nomTouche('droite') }) : 'Glisse un doigt pour diriger' },
-    { id: 'slo', spot: () => few() ? 'temps' : 'slo', title: 'Ralenti', when: g => g.st.dist > 300 && Rew.canSlow() && !(g.pw.hyper > 0) && g.cars.filter(c => c.s - g.s > 30 && c.s - g.s < 130).length > 1, text: k => k ? tr('Touche {key} : le temps ralentit, faufile-toi au plus près. Rappuie pour l’arrêter.', { key: nomTouche('ralenti') }) : gest() ? 'Tape deux fois sur la route et garde le doigt posé : le temps ralentit, faufile-toi au plus près. Recommence pour l’arrêter.' : 'Appuie ici : le temps ralentit, faufile-toi au plus près. Rappuie pour l’arrêter.' },
-    { id: 'temps', spot: 'temps', title: 'Jauge Temps', when: g => !g.dead && !Rew.slo && Rew.left < Rew.max() - .3, text: () => 'Ralenti et rembobinage vident la même jauge. Chaque checkpoint la remplit. Le ralenti s’arrête au trait : il te reste toujours de quoi rembobiner.' },
-    { id: 'fury', spot: 'combo', title: 'Fureur', when: g => g.pw.hyper > 0 && !(g.dg > 0) && !g.J?.wall, text: () => 'Ton combo l’a déclenchée. Fonce dans les voitures : rien ne t’arrête.' },
-    { id: 'dogaan', spot: 'dog', title: 'DOGAAN', when: g => g.dog >= 100, text: k => k ? tr('Rester à ×8 l’a chargé. Touche {key} : tout explose autour de toi.', { key: nomTouche('dogaan') }) : gest() ? 'Rester à ×8 l’a chargé. Pose ton deuxième pouce sur la route, ou appuie ici : tout explose autour de toi.' : 'Rester à ×8 l’a chargé. Appuie ici : tout explose autour de toi.' },
-    { id: 'near', spot: 'combo', title: 'Frôlé', when: g => ['Frôlé', 'Ras la tôle'].includes(g.acts.at(-1)), text: () => 'Passer tout près lance un combo et recharge le turbo. Enchaîne, mais un accident fait tout perdre.' },
-    { id: 'dodge', title: 'Esquive', when: g => !(g.pw.hyper > 0) && g.cars.some(c => CARW[c.k] && !c.jam && !c.fly && c.s - g.s > 35 && c.s - g.s < 90 && Math.abs(c.x - g.x) < 2.6), text: () => 'Change de file : un choc, et c’est fini.' },
-    { id: 'boost', spot: () => few() ? 'nrj' : 'boost', title: 'Turbo', when: g => g.st.dist > 700 && g.energy >= 40 && !g.boost, text: k => k ? tr('Appuie sur {key} pour monter d’un palier. Trois paliers, puis arrêt. Maj + {key} redescend.', { key: nomTouche('turbo') }) : gest() ? 'Glisse vers le haut pour monter d’un palier. Trois paliers, puis arrêt. Plus tu vas vite, plus tu consommes.' : 'Appuie sur l’éclair pour monter d’un palier. Trois paliers, puis arrêt.' },
-    { id: 'pad', title: 'Flèches au sol', when: g => g.st.dist > 900 && g.items.some(o => ['pad', 'ramp', 'lift'].includes(o.k) && o.s - g.s > 40 && o.s - g.s < 110), text: () => 'Vise-les : elles te lancent en avant.' },
-    { id: 'wheelie', title: 'Wheelie', when: g => moto() && g.st.dist > 450, text: k => k ? tr('Maintiens {key} : plus vite, mais moins précis.', { key: nomTouche('wheelie') }) : !gest() ? 'Bouton flèche : plus vite, mais moins précis.' : swipeRew() ? 'Plus vite, mais moins précis. Pour lever la roue d’un geste, règle « Glisser vers le bas » sur wheelie dans les options.' : 'Glisse vers le bas : plus vite, mais moins précis.' },
-    { id: 'cmd', title: 'À ta main', when: g => device !== 'key' && g.st.dist > 2500, text: () => 'Gestes, boutons ou les deux : choisis tes commandes dans les options, au garage ou en pause.' },
-  ],
-  due: id => Array.isArray(S.tuto) && !S.tuto.includes(id),
-  check() { // après chaque image de course
-    const g = G; if (!Array.isArray(S.tuto) || mode !== 'run' || Rew.on || Rew.ask || g.sc || g.coast || g.fly || g.hang || g.wr) return; if (clock < this.at) this.at = -9;
-    const c = this.CARDS.find(c => this.due(c.id) && (!g.dead || c.id === 'rew') && (!g.rush || c.id === 'steer') && (c.now || clock - this.at > 2) && c.when(g)); if (!c) return;
-    S.tuto.push(c.id); save(); this.at = clock; this.t0 = performance.now(); Snd.play('ui'); Snd.drive(0, false, false); this.show(c.title, c.text(device === 'key'), typeof c.spot === 'function' ? c.spot() : c.spot); setMode('tuto');
+  pending: [], until: 0, at: 0,
+  seen(id) { return Array.isArray(S.discovery) && S.discovery.includes(id); },
+  due(id) { return !this.seen(id); },
+  discover(id) {
+    if (Benchmark.enfant || this.seen(id)) return;
+    if (!Array.isArray(S.discovery)) S.discovery = [];
+    S.discovery.push(id);
+    if (Array.isArray(S.tuto) && !S.tuto.includes(id)) this.pending.push(id);
+    save();
+  },
+  cards: {
+    combo: ['Combo', 'Enchaîne les actions pour augmenter ton multiplicateur.'],
+    'boost-1': ['Turbo I', 'Le turbo consomme ta réserve.'],
+    'boost-2': ['Turbo II', 'Plus de vitesse, plus de consommation.'],
+    'boost-3': ['Turbo III', 'Pleine puissance.'],
+    slo: ['Ralenti', 'Le ralenti consomme la jauge Temps. Deuxième pouce ou double tap : bascule du ralenti.'],
+    rew: ['Rembobinage', 'Le chrono ne remonte pas avec toi.'],
+    dogaan: ['DOGAAN', 'À ×8, les actions rechargent ce pouvoir.'],
+    fury: ['Fureur', 'Ton combo a déclenché la Fureur.'],
+    'deux-roues': ['Deux roues', 'La voiture devient moins stable, les frôlements rapportent davantage.'],
+    wheelie: ['Wheelie', 'Plus vite, mais moins précis.'],
+    magnet: ['Aimant', 'Les éclats proches viennent à toi.'],
+    shield: ['Bouclier', 'Le bouclier absorbe un impact.'],
+    wall: ['Wall ride', 'La façade permet de contourner le trafic.'],
+    space: ['Astéroïdes', 'Une course au milieu des astéroïdes.'],
+    near: ['Frôlé', 'Frôler recharge le turbo et le combo.'],
+    cine: ['Frôlement au ralenti', 'Cet effet peut être désactivé dans les options.'],
+  },
+  buttons() {
+    for (const host of document.querySelectorAll('[data-discovery-buttons]')) {
+      host.setAttribute('aria-label', tr('Visibilité des boutons'));
+      if (!host.children.length) for (const [id,label] of [['boost','Turbo'],['slo','Ralenti'],['rew','Rembobiner'],['whl','Wheelie'],['dog','DOGAAN']]) {
+        const b=document.createElement('button'); b.type='button'; b.dataset.id=id; b.dataset.label=label;
+        b.addEventListener('click',()=> { S.discoveryButtons ||= {}; S.discoveryButtons[id] = S.discoveryButtons[id] === false; save(); this.buttons(); this.hud(); }); host.append(b);
+      }
+      for (const b of host.children) {
+        const canHide = device === 'key' || gest() && (['boost','slo'].includes(b.dataset.id) || b.dataset.id === 'rew' && swipeRew() || b.dataset.id === 'whl' && moto() && !swipeRew());
+        b.disabled = !canHide; b.title = !canHide ? tr('Bouton requis pour cette commande') : '';
+        b.textContent=tr(b.dataset.label); b.setAttribute('aria-pressed', !canHide || S.discoveryButtons?.[b.dataset.id] !== false);
+      }
+    }
+  },
+  hud() {
+    if (Benchmark.enfant) return;
+    const c = document.body.classList;
+    c.toggle('discovery', !S.discoveryHud || S.discoveryHud === 'auto');
+    c.toggle('discovery-hidden', S.discoveryHud === 'hidden');
+    c.toggle('capture-clean', new URLSearchParams(location.search).get('capture') === '1');
+    c.toggle('wheelie-button', moto() && swipeRew());
+    // La préférence d’affichage ne peut retirer le seul moyen d’usage.
+    for (const [id,shortcut] of [['boost',true],['slo',true],['rew',swipeRew()],['whl',moto() && !swipeRew()],['dog',false]]) {
+      c.toggle('hide-discovery-'+id, S.discoveryButtons?.[id] === false && (device === 'key' || (gest() && shortcut)));
+    }
+    for (const id of ['combo','fury','boost-1','boost-2','boost-3','slo','rew','dogaan','wheelie']) c.toggle('discovered-'+id, this.seen(id));
+  },
+  check() {
+    if (Benchmark.enfant || mode !== 'run') return;
+    const g = G;
+    if (g.combo > 0) this.discover('combo');
+    if (!g.dead && !Rew.on) {
+      // Only a level actually applied by Turbo.avance counts, not a rejected input.
+      if (g.boostActif > 0) this.discover('boost-'+g.boostActif);
+      if (Rew.slo && Rew.left < Rew.max()) this.discover('slo');
+      if (g.dg > 0) this.discover('dogaan');
+      if (g.pw.hyper > 0 && !(g.dg > 0)) this.discover('fury');
+      if (g.deuxRoues?.seen) this.discover('deux-roues');
+      if (g.wa > .15) this.discover('wheelie');
+      if (g.pw.magnet > 0) this.discover('magnet');
+      if (g.pw.shield) this.discover('shield');
+      if (g.wr) this.discover('wall');
+      if (g.sp) this.discover('space');
+      if (g.st.near > 0) this.discover('near');
+      if (g.duo && shot?.cine) this.discover('cine');
+    }
+    if (Rew.back > 0 && (Rew.on || !g.dead)) this.discover('rew');
+    const el = $('discoveryNote'), now = performance.now();
+    const safe = !g.dead && !Rew.on && !Rew.ask && !Rew.slo && !g.sc && !g.duo && !g.fly && !g.hang && !g.wr && !g.coast && !g.deuxRoues?.elapsed && !g.deuxRoues?.retour && !g.wa;
+    if (!safe || now >= this.until) el.hidden = true;
+    if (!safe || now < this.until || !this.pending.length || !Array.isArray(S.tuto)) return;
+    const id = this.pending.shift(), card = this.cards[id];
+    if (!card || S.tuto.includes(id)) return;
+    S.tuto.push(id); save();
+    el.replaceChildren();
+    const title = document.createElement('b'), detail = document.createElement('span');
+    title.textContent = tr(card[0]); detail.textContent = tr(id === 'slo' && device === 'key' ? 'Le ralenti consomme la jauge Temps.' : id === 'slo' && !gest() ? 'Le ralenti consomme la jauge Temps.' : card[1]);
+    el.append(title, detail); el.hidden = false; this.until = now + 2800;
   },
   show(title, text, spot = '', ask = false) {
     $('tutoT').textContent = tr(title); $('tutoP').textContent = tr(text).replace(/ :/g, '\u00a0:'); this.spot = spot; $('tutoOk').hidden = ask; $('tutoAsk').hidden = !ask; $('tuto').classList.toggle('ask', ask); $('tuto').hidden = false; this.place();
@@ -38,7 +101,7 @@ const Tuto = {
   // Avant la toute première course
   play(daily) { if (S.tuto !== undefined) return start(daily); this.next = daily; $('menu').inert = true; this.show('Activer les tutoriels ?', 'Vous pourrez les réactiver à tout moment dans les options.', '', true); $('tutoYes').focus({ preventScroll: true }); },
   answer(yes) { S.tuto = yes && []; save(); $('tuto').hidden = true; $('menu').inert = false; refresh(); start(this.next); },
-  toggle() { S.tuto = !S.tuto && []; save(); refresh(); Snd.play('ui'); },
+  toggle() { S.tuto = !S.tuto && []; this.pending = []; save(); refresh(); Snd.play('ui'); },
 };
 document.getElementById('tutoOk').addEventListener('click', () => Tuto.ok()); // $ n'existe qu'une fois game.js chargé
 document.getElementById('tutoYes').addEventListener('click', () => Tuto.answer(true));
