@@ -53,7 +53,7 @@ function rng(a) { const f = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a 
 const shuffle = (a, r) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 function newGame(demo, D = null, rush = false, story = false) {
-  G = { story, s: 40, x: 0, tx: 0, vx: 0, y: 0, vy: 0, v: demo ? 34 : 48, t: 28, score: 0, combo: 0, comboT: 0, comboM: 4, pool: 0, acts: [], dog: 0, dg: 0, dgR: 0, jr: false, fury: 15, furyN: 15, hx: 0, smashRow: 0, bestPool: 0, maxCombo: 0, mult: 1, energy: 45, boost: false, boostT: 0, latch: false, turboLevel: 0, free: 0, pad: 0, inv: 0, pw: { magnet: 0, hyper: 0, shield: false }, cars: [], items: [], fx: [], bits: [], rings: [], nextRow: 0, nextItem: 260, nextPow: 620, nextRamp: 1050, nextPad: 480, lastPow: '',
+  G = { story, s: 40, x: 0, tx: 0, vx: 0, y: 0, vy: 0, v: demo ? 34 : 48, t: 28, score: 0, combo: 0, comboT: 0, comboM: 4, pool: 0, acts: [], dog: 0, dg: 0, dgR: 0, jr: false, fury: 15, furyN: 15, hx: 0, smashRow: 0, bestPool: 0, maxCombo: 0, mult: 1, energy: 45, boost: false, boostT: 0, latch: false, turboLevel: 0, deuxRoues: DeuxRoues.fresh(), free: 0, pad: 0, inv: 0, pw: { magnet: 0, hyper: 0, shield: false }, cars: [], items: [], fx: [], bits: [], rings: [], nextRow: 0, nextItem: 260, nextPow: 620, nextRamp: 1050, nextPad: 480, lastPow: '',
     cp: 0, cpS: [], z: 0, risk: false, side: 0, path: 1, route: [0], opt: null, J: null, sw: null, sp: null, hang: null, wall: null, wr: null, thr: 0, fly: null, liftS: 0, liftK: 'lift', seed: Math.floor(Math.random() * 2 ** 31), st: { near: 0, cps: 0, orbs: 0, maxMult: 1, jumps: 0, smash: 0, dist: 0, top: 0, clean: 0, extr: 0, perf: 0 }, cleanS: 40, hitN: 0, near0: 0, perf: 0, mg: 0, sideL: -9, sideR: -9, duo: null, duoN: 0, duoAt: -99, cine: { n: 0, at: -99 }, safe: 0, dead: 0, crush: 0, fall: 0, steer: 0, roll: 0, spin: 0, wh: 0, wa: 0, wv: 0, whK: false, chain: 0, chainT: 0, rec: false, demo, coast: false, lastTick: 9, hintT: 0, ramp: null };
   if (!demo) G.t = !D && S.runs < 3 ? 26 : 20; // les trois premières courses démarrent plus doucement
   if (story) G.clues = Story.plan();
@@ -240,7 +240,7 @@ function blast(c, chain) { // une voiture de l'embouteillage s'envole, ses voisi
   else { if (!chain || Math.random() < .3) boom(c.x + side * .8, .8, c.s + 2, c.v * .94, c.k === 'truck' ? 2 : chain ? .7 : 1, c.c); ono('', c.x * 1.3, 2.6, -z - 6, 1); }
   if (chain && !c.gold) return; const R = c.gold ? 45 : 12; for (const q of g.cars) if (q.jam && !q.gold && !q.dom && Math.abs(q.x - c.x) < (c.gold ? 20 : 7.5) && q.s - c.s > -5 && q.s - c.s < R) q.dom = .03 + Math.random() * .12 + Math.max(0, q.s - c.s) * (c.gold ? .009 : .004); // une citerne ne saute que si on la percute
   if (c.gold) return; const big_ = c.k === 'truck'; feel(big_ ? .4 : .22, big_ ? .055 : J.n % 6 ? .012 : .035, big_ ? 7 : 3.5); kickCam(-side * (big_ ? 3.4 : 1.7), big_ ? 3 : 1.2); sqv += big_ ? 2.5 : 1.2; if (big_) g.rings.push({ x: c.x, s: c.s, v: g.v * .85, t: 0, d: .4, r: 12, k: 0 });
-  if (clock - lastBoom > .075) { lastBoom = clock; serie = clock - serieT < .9 ? serie + 1 : 0; serieT = clock; Snd.play('boom', serie % 12, clamp((c.x - g.x) * .2, -.6, .6)); buzz(big_ ? 32 : 14); }
+  if (clock - lastBoom > .075) { lastBoom = clock; serie = clock - serieT < .9 ? serie + 1 : 0; serieT = clock; Snd.play(big_ ? 'truck' : 'boom', serie % 12, clamp((c.x - g.x) * .2, -.6, .6)); buzz(big_ ? 32 : 14); }
 }
 const paint = z => [z.neon, z.neon2, [.85, .85, .95], [.35, .2, .75], [.95, .55, .15]];
 const pts_ = n => { n *= PF() * (G.dg > 0 ? DOGAAN.pts : 1); G.pool += n; return n; };
@@ -359,7 +359,7 @@ function addCombo(n = 1) { const m0 = G.mult; G.combo += n; G.maxCombo = Math.ma
 // Le combo : chaque action alimente une cagnotte, multipliée puis encaissée quand la chaîne s'arrête. Un accident la fait perdre.
 const pts = n => { n *= PF(); G.pool += n; return '+' + fmt(n); };
 function act(name, base, n, c) { // enchaîner des actions différentes rapporte plus
-  if (['Frôlé','Ras la tôle','Trou de souris'].includes(name)) base = Math.round(base * Turbo.risque(G.v));
+  if (['Frôlé','Ras la tôle','Trou de souris','Deux roues'].includes(name)) base = Math.round(base * Turbo.risque(G.v));
   const fresh_ = !G.acts.slice(-2).includes(name) && G.acts.length > 0; G.acts.push(name); if (G.acts.length > 3) G.acts.shift(); if (fresh_) base = Math.round(base * 1.5); addCombo(n + (fresh_ ? 1 : 0)); pop(tr(name) + ' ' + pts(base), c);
   $('combo').animate([{ transform: 'scale(1.22) rotate(-3deg)' }, { transform: 'none' }], { duration: 230, easing: 'cubic-bezier(.2,1.6,.4,1)' });
 }
@@ -384,8 +384,8 @@ const gainE = (n, cote = 0) => { const avant = G.energy; G.energy = Math.min(100
 // Défoncer (voiture seulement) : over = vitesse au-dessus de l'allure de croisière du tronçon (m/s), donc turbo ou flèches ; keep = part de vitesse gardée selon l'obstacle.
 // Un obstacle absent de keep (camion, bloc, astéroïde) arrête toujours. cost = turbo perdu sur une berline ; une moto percutée au turbo part sans le couper.
 const RAM = { over: 20, keep: { sedan: .68, bike: .9 }, cost: 20 };
-const ramReady = () => !moto() && !G.sp && G.v >= baseV(G.cp) + RAM.over;
-function shatter(c) { ono('', c.x, 2.4, -5, 1.2); launch(c, 1.5); boom(c.x, .9, c.s + 2, G.v * .95, c.k === 'truck' ? 2 : 1, c.k === 'rock' ? [.5, .45, .5] : c.c || [.6, .6, .65]); kickCam(-(Math.sign(c.x - G.x) || 1) * 3, 2.4); feel(.45, .06, 7); sqv += 3; Snd.play('boom', Math.min(11, G.smashRow), clamp((c.x - G.x) * .3, -.6, .6)); buzz(30); }
+const ramReady = () => !moto() && !G.sp && !DeuxRoues.active(G.deuxRoues) && G.v >= baseV(G.cp) + RAM.over;
+function shatter(c) { ono('', c.x, 2.4, -5, 1.2); launch(c, 1.5); boom(c.x, .9, c.s + 2, G.v * .95, c.k === 'truck' ? 2 : 1, c.k === 'rock' ? [.5, .45, .5] : c.c || [.6, .6, .65]); kickCam(-(Math.sign(c.x - G.x) || 1) * 3, 2.4); feel(.45, .06, 7); sqv += 3; Snd.play(c.k === 'truck' ? 'truck' : 'boom', Math.min(11, G.smashRow), clamp((c.x - G.x) * .3, -.6, .6)); buzz(30); }
 function ram(c) { // l'obstacle vole, mais la voiture paie en vitesse et retombe sous le seuil : le suivant est un accident
   G.st.smash++; G.hitN++; act('Défoncé', 150, 1, '#ffb03a'); shatter(c); bits(c.x, .8, c.s, G.v * .9, 12, 8, c.c); G.v *= RAM.keep[c.k]; G.inv = .35;
   if (c.k !== 'bike') { Turbo.coupe(G); G.pad = 0; G.energy = Math.max(0, G.energy - RAM.cost); Snd.play('bump'); lag = -.6; sqv -= 5; }
@@ -411,8 +411,8 @@ function crash(c) {
     if (!(G.pw.hyper > 0) && G.pw.shield) { G.pw.shield = false; G.inv = 1; pop('Bouclier brisé', LOSS); }
     G.st.smash++; G.smashRow++; if (G.pw.hyper > 0 && !(G.dg > 0) && G.hx < 2.5) { G.pw.hyper += .35; G.hx += .35; } act(G.smashRow > 2 ? 'Carnage' : 'Pulvérisé', 200 + Math.min(G.smashRow, 10) * 60, 1, '#fff07a'); shatter(c); return;
   }
-  if (RAM.keep[c.k] && (ramReady() || !moto() && G.boostT > 0 && c.k === 'bike')) return ram(c);
-  const hard = G.v >= WRECK.v; if (!hard) ono('ドガァン', c.x, 2.2, -4, 1.4); launch(c, 1); if (hard) wreck(c); else G.v = Math.max(42, G.v * .42); Turbo.coupe(G); G.spin = (Math.random() < .5 ? -1 : 1) * .9; lose();
+  if (RAM.keep[c.k] && !DeuxRoues.active(G.deuxRoues) && (ramReady() || !moto() && G.boostT > 0 && c.k === 'bike')) return ram(c);
+  G.deuxRoues = DeuxRoues.fresh(); const hard = G.v >= WRECK.v; if (!hard) ono('ドガァン', c.x, 2.2, -4, 1.4); launch(c, 1); if (hard) wreck(c); else G.v = Math.max(42, G.v * .42); Turbo.coupe(G); G.spin = (Math.random() < .5 ? -1 : 1) * .9; lose();
   bits(c.x, .8, c.s, G.v * .9, 12, 8, c.c || [.6, .6, .65]); fire(c.x, 1, c.s, G.v * .9, 2, .7, 1, 0, 3); fire(c.x, 1, c.s, G.v * .9, 2.2, .45); kickCam(-(Math.sign(c.x - G.x) || 1) * 8, -5); lastSlo = -9; slowmo(hard ? 1.2 : .7); feel(1, hard ? .22 : .13, 0); Snd.slam(hard ? 2 : 1.3, 220); lag = -1.2; sqv -= 5; Snd.play('crash', hard ? 1 : 0); buzz(hard ? [120, 40, 90, 40, 60] : [60, 40, 80]);
   G.dead = Math.sign(G.x - c.x) || 1; Rew.hurt(); Snd.hush(true); if (G.story) Story.hushVoice(); // une seule vie, en voiture comme à moto : seul le rembobinage défait l'accident
 }
@@ -508,7 +508,7 @@ const shotOk = () => { const g = G, J = g.J; return !(g.duo || g.y > 0 || g.inv 
 const steady = c => !c.fly && !c.jam && !c.done && !(c.blink > 0) && Math.abs(c.x - LANES[c.l]) < .1;
 const blocked = (far, ...but) => { const g = G; return g.cars.some(c => !but.includes(c) && c.s > g.s && c.s < far + c.len / 2 && Math.abs(c.x - g.x) < c.w / 2 + halfW() + .5) || g.items.some(o => (o.k === 'ramp' || o.k === 'lift' || o.k === 'hangar') && o.s > g.s && o.s < far && Math.abs(o.x - g.x) < 4); };
 function cineFind() {
-  const g = G; if (moto() || !S.cine || displaySpeed(g.v) < CINE.kmh || g.dg > 0 || g.cine.n >= CINE.max || clock - g.cine.at < CINE.wait || !shotOk()) return;
+  const g = G; if (moto() || g.deuxRoues?.elapsed > 0 || !S.cine || displaySpeed(g.v) < CINE.kmh || g.dg > 0 || g.cine.n >= CINE.max || clock - g.cine.at < CINE.wait || !shotOk()) return;
   const c = g.cars.find(c => { // la marge prévue au passage compte aussi : foncer dessus reste un accident, s'en écarter n'est plus un frôlement
     const rear = c.s - c.len / 2 - 2 - g.s, q = Math.sign(c.x - g.x) || 1, m = (c.x - g.x) * q - c.w / 2 - halfW(), then = m - g.vx * q * Math.max(0, rear) / (g.v - TRAFFIC_V);
     return (c.k === 'sedan' || c.k === 'truck' || c.k === 'bike') && steady(c) && rear > -1 && rear < CINE.lead && m > .05 && m < CINE.side && then > 0 && then < CINE.side; });
@@ -537,7 +537,7 @@ function step(dt) {
   const car = CARS[carI], g = G, live = mode === 'run', hyper = g.pw.hyper > 0; g.inv = Math.max(0, g.inv - dt);
   // Turbo : le niveau choisi reste actif jusqu’au prochain geste ou à l’épuisement.
   const avantTurbo = g.boostActif || 0, niveauTurbo = live ? Turbo.avance(g, dt, hyper) : 0;
-  if (niveauTurbo && niveauTurbo !== avantTurbo) { if (niveauTurbo > avantTurbo) impulsionTurbo(niveauTurbo); Snd.play('boost'); feel(.25 + .08 * niveauTurbo, 0, 9 + niveauTurbo * 3); lag = 1.7; wheelie = 1; sqv -= 4; Snd.slam(.45, 500); buzz(12 + niveauTurbo * 6); kickCam(0, 2 + niveauTurbo); }
+  if (niveauTurbo && niveauTurbo !== avantTurbo) { if (niveauTurbo > avantTurbo) impulsionTurbo(niveauTurbo); Snd.play('boost', niveauTurbo); feel(.25 + .08 * niveauTurbo, 0, 9 + niveauTurbo * 3); lag = 1.7; wheelie = 1; sqv -= 4; Snd.slam(.45, 500); buzz(12 + niveauTurbo * 6); kickCam(0, 2 + niveauTurbo); }
   g.boostActif = niveauTurbo;
   dogaanStep(dt);
   g.boost = g.boostT > 0; g.pad = Math.max(0, g.pad - dt); g.pw.hyper = Math.max(0, g.pw.hyper - dt); g.pw.magnet = Math.max(0, g.pw.magnet - dt); if (hyper && g.pw.hyper <= 0) { g.inv = .8; g.fury = g.combo + g.furyN; g.hx = 0; }
@@ -546,7 +546,10 @@ function step(dt) {
   let vt = g.demo ? 34 : baseV(g.cp) + (g.boost ? Turbo.vitesse(niveauTurbo, hyper) : 0) + (g.pad > 0 ? 24 : 0) + (hyper ? 40 : 0) + (g.dg > 0 ? DOGAAN.v : 0) + (g.sp ? 58 : 0) + g.wa * WHEELIE.v; const rushV = g.J?.wall && g.J.st < 3; if (rushV) vt = Math.max(vt, baseV(g.cp) + WALL.v); else if (!g.sp && !g.wr) vt = Math.min(vt, baseV(g.cp) + WALL.v); if (g.coast) vt = 0; // du tremplin au bout du bouchon : la plus grande vitesse du jeu, et l'élan reste
   g.v += (vt - g.v) * (1 - Math.exp(-dt * (g.coast ? .62 : vt > g.v ? (g.boost || hyper || g.pad > 0 || g.wh > 0 || rushV ? 2.6 : 1.15) * (1 + lvl('a') * UPS.a.step) : 1.3)));
   // Direction
-  const grip = car.grip * (1 - WHEELIE.grip * g.wa), k = curve(g.s), push = -k * (g.v / SPD()) ** 2 * (car.moto ? .08 + .06 * g.wa : .2) * (g.wr ? 0 : g.y > .1 ? .2 : 1), dir = live ? (kRight() ? 1 : 0) - (kLeft() ? 1 : 0) : 0, x0 = g.x;
+  const dir2 = live ? (kRight()?1:0)-(kLeft()?1:0) : 0, d2=g.deuxRoues;
+  const eligible2=DeuxRoues.allowed(g, live, car.moto) && gateS()-g.s>forkL()+60 && !g.J?.wall;
+  if (DeuxRoues.step(d2, dt, DeuxRoues.intent(d2, dir2, live && touch.id!==null ? g.tx : null), g.vx, eligible2, niveauTurbo, !live || car.moto || !!(g.dead || g.sc || g.wr || g.sw || g.sp || g.hang || g.fly || g.coast || g.y>.1))) { pop('Sur deux roues !', '#ff9d29'); Snd.play('whoosh'); buzz(18); }
+  const grip = car.grip * (1 - WHEELIE.grip * g.wa) * DeuxRoues.grip(d2), k = curve(g.s), push = -k * (g.v / SPD()) ** 2 * (car.moto ? .08 + .06 * g.wa : .2) * (g.wr ? 0 : g.y > .1 ? .2 : 1), dir = live ? (kRight() ? 1 : 0) - (kLeft() ? 1 : 0) : 0, x0 = g.x;
   if (touch.id !== null && live && !dir) { g.tx = clamp(g.tx + push * .45 * dt, -8.3, 8.3); const lim = 34 * grip, [p, a] = car.moto ? [11 - 4 * g.wa, 44] : [8.2, 15]; g.vx += (clamp((g.tx - g.x) * p * grip, -lim, lim) - g.vx) * (1 - Math.exp(-dt * a * grip)); } // moto : amortissement critique, elle se pose sur le doigt sans le dépasser
   else { const [turn, back, stop] = car.moto ? [10, 18, 24] : [7, 9.5, 9]; g.vx += (dir * 23 * grip - g.vx) * (1 - Math.exp(-dt * (dir ? dir * g.vx < 0 ? back : turn : stop) * grip)); g.x += push * dt; g.tx = g.x; }
   if (g.demo) { g.vx = 0; g.x += (0 - g.x) * dt * 2; }
@@ -600,12 +603,12 @@ function traffic(dt, ds) {
     const dx = Math.abs(c.x - g.x), over = dz < c.len / 2 + 2.05 && dz > -c.len / 2 - 2, hy = c.k === 'truck' ? 2.7 : c.k === 'block' ? 2 : c.k === 'rock' ? 4 : 1.15;
     // Aura : trois largeurs de voiture autour du joueur ; dans un embouteillage, la réaction en chaîne prend toute la route
     if (g.dg > 0 && g.y < DOGAAN.r && (c.jam || dx - c.w / 2 < DOGAAN.r) && Math.abs(dz) - c.len / 2 < DOGAAN.r) { c.jam ? blast(c, dx >= c.w / 2 + halfW()) : crash(c); continue; }
-    if (over && dx < c.w / 2 + halfW() && g.y < hy && (g.inv <= 0 && g.safe <= 0 || g.pw.hyper > 0)) { c.oz && !(g.pw.hyper > 0) && !g.pw.shield ? sideswipe(c) : crash(c); continue; }
-    c.oz = over; if (over && g.y < hy) c.min = Math.min(c.min ?? 9, dx - c.w / 2 - halfW());
+    if (over && dx < c.w / 2 + halfW() && g.y < hy && (g.inv <= 0 && g.safe <= 0 || g.pw.hyper > 0)) { c.oz && !DeuxRoues.active(g.deuxRoues) && !(g.pw.hyper > 0) && !g.pw.shield ? sideswipe(c) : crash(c); continue; }
+    c.oz = over; if (over && g.y < hy) { const m=dx-c.w/2-halfW(); c.min=Math.min(c.min??9,m); if(CARW[c.k] && !c.jam && DeuxRoues.near(g.deuxRoues,m,g.inv>0 || g.safe>0 || g.pw.hyper>0)) c.twoWheelNear=true; }
     if (dz < -c.len / 2 - 1) { c.done = true;
       if (dx < c.w / 2 + 1 && g.y > 0) { act('Survolé', 400, 2, '#66ffb0'); Snd.play('near', g.combo); }
       else if (!c.jam && c.min < 1.7 && g.inv <= 0) { const tight = c.min < .7, sd = Math.sign(c.x - g.x) || 1, D = g.duo && (c === g.duo.L || c === g.duo.R) ? g.duo : null, duo = D ? ++D.n === 2 : clock - (sd > 0 ? g.sideL : g.sideR) < .3; g[sd > 0 ? 'sideR' : 'sideL'] = duo ? -9 : clock; g.st.near++; gainE(duo ? 30 : tight ? 17 : 11, sd);
-        if (duo) { act('Trou de souris', D ? DUO.pts : 900, 3, '#fff07a'); bonusT(1); if (D) { big('Au millimètre !'); fovKick = 12; } else slowmo(.35); Snd.play('level', 5); } else { act(tight ? 'Ras la tôle' : 'Frôlé', tight ? 250 : 120, tight ? 2 : 1, tight ? '#ff3dac' : '#29e6ff'); if (tight) bonusT(.3); } Snd.play('near', g.combo, sd * .8); feel(tight ? .3 : .13, tight ? .05 : 0, tight ? 8 : 3.5); lean += sd * (tight ? -.16 : -.07); kickCam(-sd * (tight ? 3.2 : 1.1), 0); if (tight) Snd.play('whoosh', 0, sd * .8); buzz(tight ? 16 : 8); } }
+        if (c.twoWheelNear && !D && !g.pw.hyper && !g.dg) { act('Deux roues', 625, 3, '#ff9d29'); bonusT(.3); if (S.cine && !S.calm && g.cine.n<CINE.max && clock-g.cine.at>=CINE.wait*.65 && slowmo(.38)) { g.cine.n++; g.cine.at=clock; } } else if (duo) { act('Trou de souris', D ? DUO.pts : 900, 3, '#fff07a'); bonusT(1); if (D) { big('Au millimètre !'); fovKick = 12; } else slowmo(.35); Snd.play('level', 5); } else { act(tight ? 'Ras la tôle' : 'Frôlé', tight ? 250 : 120, tight ? 2 : 1, tight ? '#ff3dac' : '#29e6ff'); if (tight) bonusT(.3); } Snd.play('near', g.combo, sd * .8); feel(tight ? .3 : .13, tight ? .05 : 0, tight ? 8 : 3.5); lean += sd * (tight ? -.16 : -.07); kickCam(-sd * (tight ? 3.2 : 1.1), 0); if (tight) Snd.play('whoosh', 0, sd * .8); buzz(tight ? 16 : 8); } }
   }
 }
 // Prendre des risques fait gagner du temps, sauf en Story : ni frôlement, ni bonus, ni égout n'y rend du temps, seulement les citernes sous DOGAAN (story = true, #52)
@@ -703,11 +706,12 @@ function draw(rdt) {
   const wr = POSE.at = wrAt();
   const M = car.moto, roll = M ? clamp(-sway * .042, -1, 1) + g.fall : clamp(sway * .0075 - g.steer * .003, -.22, .22), yaw = (M ? clamp(-Math.atan2(g.steer, g.v), -.42, .42) : clamp(-g.steer * .0095 - (g.steer - sway) * .01, -.34, .34)) + g.spin, pit = g.y > 0 ? clamp(g.vy * .018, -.2, .28) : clamp((baseV(g.cp) - g.v) * -.0008, -.02, .035) - g.crush * .06, Y = g.y + .03 + Math.sin(t * 38) * .006 + (g.y > 0 || g.demo ? 0 : (Math.sin(g.s * .21) * .014 + Math.sin(g.s * .083) * .018) * clamp(g.v / 90, 0, 1)) + (g.sp ? .75 + Math.sin(t * 2.4) * .22 : 0), bl = g.inv > 0 && g.inv < 1.4 && Math.sin(DUR.t * 40) > .3 && !g.pw.shield && !g.hang && !g.fly && !g.wr && mode === 'run';
   const wy = M ? g.wa * .6 : 0, tip = (y, z) => [.42 + (y - .42) * Math.cos(wy) - (z - 1) * Math.sin(wy), 1 + (y - .42) * Math.sin(wy) + (z - 1) * Math.cos(wy)], [wY, wZ] = tip(0, 0); U.uRider.value = M ? g.wa * .26 : 0; // wheelie : tout pivote autour du moyeu arrière, le pilote se redresse
-  if (!bl) carPools[carI].add(g.x, Y + wY, wZ, 1 - sq * .35, 1 + sq, 1 - sq * .5 + wheelie * .06, pit + wheelie * .085 + wy, yaw, roll + lean, hyper ? RED : WHITE, 1 + g.crush);
+  const [roll2,lift2] = M ? [roll+lean,0] : DeuxRoues.pose(g.deuxRoues,roll+lean);
+  if (!bl) carPools[carI].add(g.x, Y + wY + lift2, wZ, 1 - sq * .35, 1 + sq, 1 - sq * .5 + wheelie * .06, pit + wheelie * .085 + wy, yaw, roll2, hyper ? RED : WHITE, 1 + g.crush);
   if (g.thr > 0) { P.thruster.add(g.x, Y + (M ? .12 : 0) + (1 - clamp(g.thr * 60, 0, 1)) * 2, 0, 1, 1, 1, pit + wheelie * .085, yaw, roll + lean, WHITE); if (g.thr > .02) for (const [x, y, r] of [[0, 1.22, .3], [-1.32, .72, .22], [1.32, .72, .22]]) P.flame.add(g.x + x * Math.cos(yaw) + 2.5 * Math.sin(yaw), Y + y, 2.45 - x * Math.sin(yaw), r, r, g.thr * (x ? 3.4 : 4.6) * (.8 + Math.random() * .4), 0, yaw, 0, x ? WHITE : RED, 1); }
   { const up = g.wr?.out ? wr.y : g.y; if (g.wr?.out) POSE.at = null; P.shadow.add(g.wr?.out ? wr.x : g.x, .045, .5 + up * .3, (M ? .8 : 1.65) + up * .35, 1, (M ? 2.1 : 3.3) + up * .4, 0, yaw, 0, [0, 0, 0], .95 / (1 + up * .5)); POSE.at = wr; } // en plein saut, l'ombre reste sur la route
   const cs = Math.cos(yaw), sn = Math.sin(yaw), fl = (fast ? 2.4 + Math.random() * .9 : .5 + Math.random() * .2) * (g.coast ? 0 : 1), fr = (fast ? (M ? .13 : .2) : M ? .08 : .12) * .58;
-  if (!g.crush) for (const q of [-1, 1]) { const lx = q * (M ? .2 : .3), [fy, bz] = M ? tip(.6, 1.46) : [.48, 2.25], dx_ = M ? -Math.sin(roll + lean) * .6 : 0, px = g.x + lx * cs + bz * sn + dx_, pz = -lx * sn + bz * cs; if (fl > 0) P.flame.add(px, Y + (M ? fy * Math.cos(roll) + lx * Math.sin(roll) : fy), pz, fr, fr, fl, 0, yaw, 0, fast ? RED : WHITE, 1); const tx = q * (M ? .1 : .95), [ty, tz] = M ? tip(1.12, 1.42) : [0, 2.2], qx = g.x + tx * cs + tz * sn - (M ? Math.sin(roll + lean) * 1.12 : 0); P.trail.add(qx, Y + (M ? ty * Math.cos(roll) : .66 - q * roll * .9), tz * cs - tx * sn, .025, 1, fast ? 9 : clamp(g.v * .045, .5, 4), 0, yaw * .8 + clamp(g.steer * -.006, -.2, .2), 0, RED, fast ? 1 : .6); }
+  if (!g.crush) for (const q of [-1, 1]) { const lx = q * (M ? .2 : .3), [fy, bz] = M ? tip(.6, 1.46) : [.48, 2.25], dx_ = M ? -Math.sin(roll + lean) * .6 : lx*(Math.cos(roll2)-1)-fy*Math.sin(roll2), px = g.x + lx * cs + bz * sn + dx_, pz = -lx * sn + bz * cs; if (fl > 0) P.flame.add(px, Y + (M ? fy * Math.cos(roll) + lx * Math.sin(roll) : lift2+fy*Math.cos(roll2)+lx*Math.sin(roll2)), pz, fr, fr, fl, 0, yaw, 0, fast ? RED : WHITE, 1); const tx = q * (M ? .1 : .95), [ty, tz] = M ? tip(1.12, 1.42) : [0, 2.2], qx = g.x + tx * cs + tz * sn - (M ? Math.sin(roll + lean) * 1.12 : .66*Math.sin(roll2)+tx*(1-Math.cos(roll2))); P.trail.add(qx, Y + (M ? ty * Math.cos(roll) : lift2+.66*Math.cos(roll2)+tx*Math.sin(roll2)), tz * cs - tx * sn, .025, 1, fast ? 9 : clamp(g.v * .045, .5, 4), 0, yaw * .8 + clamp(g.steer * -.006, -.2, .2), 0, RED, fast ? 1 : .6); }
   if (g.pw.shield) P.shell.add(g.x, Y - .1, 0, 1.75, 1.7, 3, 0, t * .8, 0, WHITE, -1);
   POSE.at = null; if (g.sp) P.shadow.n = 0; // pas de sol, donc pas d'ombre
   for (const k in P) P[k].end(); for (const p of carPools) p.end();

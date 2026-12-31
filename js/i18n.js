@@ -1,6 +1,9 @@
 // Les textes français servent de clés. Traduire seulement à l'affichage, jamais dans la partie ou la sauvegarde.
 'use strict';
 const EN = {
+  "Sur deux roues !": "On two wheels!",
+  "Deux roues": "Two wheels",
+  "Deux contre-braquages francs et rapides à bonne vitesse lèvent deux roues. Frôler rapporte davantage, mais un contact est dangereux.": "Two committed, quick steering reversals at speed lift two wheels. Close shaves pay more, but contact is dangerous.",
   // Démarrage et interface
   "GAMEDAVE — passer l’écran de lancement": "GAMEDAVE — skip intro",
   "Route du jeu": "Race track",
