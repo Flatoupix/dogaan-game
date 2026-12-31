@@ -16,6 +16,12 @@ const Turbo = {
     if (n > avant && g.energy < TURBO[n].mini && !(g.free > 0)) { if (avant) { this.coupe(g); return true; } return false; }
     g.latch = true; g.turboLevel = n; return true;
   },
+  // Prototype #112 : une réserve importante, mais aucun supplément de coût ; le III garde son coût par seconde.
+  direct(g) {
+    if (!g || g.dead || g.sc || g.coast || g.hang || g.fly || g.wr || this.niveau(g) === 3 || g.energy < 75) return false;
+    g.latch = true; g.turboLevel = 3; return true;
+  },
+  gesteFort(dy, trajetX, duree) { return dy <= -100 && trajetX <= -dy * .28 && duree > 0 && duree <= 160; },
   avance(g, dt, hyper) {
     const n = this.niveau(g);
     if (!n || g.coast || g.hang || g.fly || g.wr) { this.coupe(g); return 0; }
