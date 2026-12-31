@@ -1,0 +1,2 @@
+# Dogaan RG505 TEST 1
+Prototype distinct de 19.22 (sauvegarde séparée). Manettes standard Web Gamepad : stick/D-pad, RT turbo, LT rewind, A Dogaan, LB slow, B wheelie, X turbo direct, Start pause. Sur Android le navigateur doit exposer le périphérique ; le menu indique son identifiant et mapping. Premier tap parfois nécessaire pour audio et focus. CSS paysage compact, 16:9 jusqu'à 600 px de hauteur logique. Tests du module via node test-gamepad.cjs; test matériel et rendu réel restant à faire.
