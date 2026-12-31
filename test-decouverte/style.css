@@ -593,6 +593,7 @@ body.discovery-hidden.few:not(.ko) #rew,body.discovery-hidden.few #dog:not(.read
 body.capture-clean :is(#hud,#boost,#dog,#rew,#slo,#whl,#pauseBtn){visibility:hidden!important;opacity:0!important;pointer-events:none!important}
 
 .discoveryButtons{display:flex;flex-wrap:wrap;gap:4px}
-.discoveryButtons button{flex:1 1 28%;font-size:11px;min-height:36px;border:1px solid #e84a34;background:#e84a34;color:#0a0a0b;padding:2px}
-.discoveryButtons button[aria-pressed=true]{background:#f7f5ee;border-color:#f7f5ee}
+.discoveryButtons button{flex:1 1 28%;display:flex;align-items:center;justify-content:flex-start;gap:7px;font-size:11px;min-height:36px;border:1px solid #ffffff25;background:transparent;color:#f7f5ee;padding:4px 6px;text-align:left}
+.discoveryButtons button::before{content:'';flex:0 0 12px;width:12px;height:12px;background:#e84a34}
+.discoveryButtons button[aria-pressed=true]::before{background:#f7f5ee}
 body.hide-discovery-boost #boost, body.hide-discovery-slo #slo,body.hide-discovery-rew #rew,body.hide-discovery-whl #whl,body.hide-discovery-dog #dog{display:none!important}
