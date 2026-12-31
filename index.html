@@ -65,7 +65,7 @@
     <button id="play" class="cta" data-i18n>Jouer</button>
     <div class="modes"><button id="daily" class="cta alt day"><b data-i18n>Défi du jour</b><span id="dayTxt"></span></button><button id="rush" class="cta alt day hot"><b data-i18n>Embouteillage</b><span id="rushTxt"></span></button></div>
     <div class="miss"><div class="row"><h3 id="missT">Missions</h3><span id="bank"></span></div><ul id="missions"></ul><div id="ups" class="ups"></div></div>
-    <div class="menuActions"><button id="optionsBtn" class="link" type="button" aria-haspopup="dialog" data-i18n>Options</button><button id="pagesBtn" class="link" data-i18n>Planches</button></div>
+    <div class="menuActions"><button id="optionsBtn" class="link" type="button" aria-haspopup="dialog" data-i18n>Options</button><button id="pagesBtn" class="link" data-i18n>Planches</button><button id="defisBtn" class="link" type="button" aria-haspopup="dialog" data-i18n>Défis</button></div>
   </div>
   <small id="version"></small>
 </section>
@@ -96,6 +96,7 @@
 <section id="fin" hidden><p><b id="finKmh">0</b> km/h</p><div><button id="goOn" class="cta" data-i18n>Continuer la route</button><button id="finMenu" class="cta alt">Garage</button></div></section>
 <div id="vig" hidden><img id="vigImg" alt="" draggable="false"><img id="cri" src="js/assets/histoire/dogaan.svg" alt="ドガーン" draggable="false" hidden><p id="vigTxt"></p><div id="vigEnd" hidden><b id="vigNew" data-i18n>Nouvelle planche</b><button id="vigAgain" class="cta" data-i18n>Rejouer</button><button id="vigNext" class="cta alt" data-i18n>Résultats</button></div></div>
 <section id="tuto" role="dialog" aria-modal="true" aria-labelledby="tutoT" aria-describedby="tutoP" hidden><i id="tutoSpot"></i><div class="case"><h2 id="tutoT"></h2><p id="tutoP"></p><button id="tutoOk" class="cta" data-i18n>Compris</button><div id="tutoAsk"><button id="tutoYes" class="cta" data-i18n>Oui</button><button id="tutoNo" class="cta" data-i18n>Non</button></div></div></section>
+<dialog id="defisPanel" aria-labelledby="defisTitle"><header class="optionsHeader"><h2 id="defisTitle" data-i18n>Défis</h2><button id="defisClose" type="button" data-i18n>Retour</button></header><p data-i18n>Trois étoiles, trois objectifs. Améliore ton record pour gagner des éclats une seule fois.</p><div id="defisList"></div></dialog>
 <dialog id="optionsPanel" aria-labelledby="optionsTitle">
   <header class="optionsHeader"><h2 id="optionsTitle" data-i18n>Options</h2><button id="optionsClose" type="button" data-i18n>Retour</button></header>
   <div id="optionsGarage" class="options-grid">
@@ -152,6 +153,7 @@
 <script src="js/turbo.js"></script>
 <script src="js/recharge-fx.js"></script>
 <script src="js/deux-roues.js"></script>
+<script src="js/defis.js"></script>
 <script src="js/game.js"></script>
 </body>
 </html>

@@ -57,9 +57,19 @@ function newGame(demo, D = null, rush = false, story = false) {
     cp: 0, cpS: [], z: 0, risk: false, side: 0, path: 1, route: [0], opt: null, J: null, sw: null, sp: null, hang: null, wall: null, wr: null, thr: 0, fly: null, liftS: 0, liftK: 'lift', seed: Math.floor(Math.random() * 2 ** 31), st: { near: 0, cps: 0, orbs: 0, maxMult: 1, jumps: 0, smash: 0, dist: 0, top: 0, clean: 0, extr: 0, perf: 0 }, cleanS: 40, hitN: 0, near0: 0, perf: 0, mg: 0, sideL: -9, sideR: -9, duo: null, duoN: 0, duoAt: -99, cine: { n: 0, at: -99 }, safe: 0, dead: 0, crush: 0, fall: 0, steer: 0, roll: 0, spin: 0, wh: 0, wa: 0, wv: 0, whK: false, chain: 0, chainT: 0, rec: false, demo, coast: false, lastTick: 9, hintT: 0, ramp: null };
   if (!demo) G.t = !D && S.runs < 3 ? 26 : 20; // les trois premières courses démarrent plus doucement
   if (story) G.clues = Story.plan();
-  if (D) { G.daily = D; G.seed = D.seed; G.z = D.z; G.route = [D.z]; seed = D.bend; }
+  if (D) { if (D.defi) G.defi = D.defi; else G.daily = D; G.seed = D.seed; G.z = D.z; G.route = [D.z]; seed = D.bend; }
   let s = 40; for (let i = 0; i < 60; i++) { s += secLen(i); G.cpS.push(s); }
-  $('fork').classList.remove('on'); if (demo) { for (const q of [-1, 1]) portals[q].visible = signs[q].visible = false; $('jam').classList.remove('on'); } else if (rush) setupRush(); else section(G.s, 60);
+  $('fork').classList.remove('on'); if (demo) { for (const q of [-1, 1]) portals[q].visible = signs[q].visible = false; $('jam').classList.remove('on'); } else if (rush) setupRush(); else if (G.defi) sectionDefi(D); else section(G.s, 60);
+}
+// Epreuve sans portes ni raccourcis ; le trafic déterministe conserve une voie libre.
+let defiChrono = 0;
+function sectionDefi(D) {
+  const e=Defis.get(D.defi),g=G; g.cpS[0]=100000; g.t=defiChrono=e.duree; g.energy=100;
+  g.Rt=rng(g.seed); g.Ri=rng(g.seed ^ 0x5bd1e995); g.opt={[-1]:{z:g.z,risk:false},1:{z:g.z,risk:false}};
+  g.nextItem=g.nextPow=g.nextRamp=g.nextPad=Infinity; g.liftS=0;
+  if(e.id==='dogaan') g.dog=100;
+  for(let d=110;d<450;d+=e.id==='boost'?110:55) row(g.s+d);
+  g.nextRow=e.id==='boost'?110:55;
 }
 // Un tronçon va d'une porte à la suivante. Son contenu ne dépend que de la graine et de la route choisie.
 function section(base, first = 0) {
@@ -372,7 +382,7 @@ function bank(end) {
 function lose() { if (G.pool * G.mult > 400) { pop(tr('Combo perdu -{n}', { n: fmt(G.pool * G.mult) }), LOSS); Snd.play('lost'); $('combo').animate([{ transform: 'none', opacity: 1 }, { transform: 'translateY(90px) rotate(14deg)', opacity: 0 }], { duration: 420 }); } G.pool = 0; G.combo = 0; G.mult = 1; G.comboT = 0; G.acts = []; G.fury = G.furyN; }
 function fury() { const g = G; g.furyN = Math.min(60, g.furyN + 8); g.hx = 0; g.pw.hyper = POWERS.hyper.dur; big('Fureur !', 'Pulvérise tout'); Snd.play('fury'); feel(.5, .08, 14); sqv -= 4; wheelie = 1; lag = 1.6; buzz([30, 30, 60]); }
 function dogaan() { // déclenché par le joueur, jauge pleine
-  const g = G; if (mode !== 'run' || g.dead || Rew.on || g.dog < 100 || g.sc || g.coast || g.rush || g.hang || g.fly || g.wr) return; g.dog = 0; g.dg = DOGAAN.dur; g.pw.hyper = Math.max(g.pw.hyper, g.dg); g.dgR = 0; S.dog = 1; GFX.dgT = 0;
+  const g = G; if (mode !== 'run' || g.dead || Rew.on || g.dog < 100 || g.sc || g.coast || g.rush || g.hang || g.fly || g.wr) return; g.dog = 0; g.dg = DOGAAN.dur; g.pw.hyper = Math.max(g.pw.hyper, g.dg); g.dgR = 0; if(!g.defi) S.dog = 1; GFX.dgT = 0;
   $('big').classList.remove('go'); $('shout').animate(S.calm ? [{ opacity: 1 }, { opacity: 1, offset: .8 }, { opacity: 0 }] : [{ opacity: 1, transform: 'scale(2.4) rotate(-9deg)' }, { opacity: 1, transform: 'scale(1) rotate(-4deg)', offset: .14 }, { opacity: 1, transform: 'scale(1.07) rotate(-4deg)', offset: .8 }, { opacity: 0, transform: 'scale(1.5) rotate(-4deg)' }], { duration: 1100, easing: 'ease-out' });
   Snd.play('tank'); Snd.play('fury'); Snd.slam(1.2, 300); slowmo(.5); feel(1, .14, 24); sqv -= 6; lag = 2.2; wheelie = 1; buzz([60, 30, 160]);
 }
@@ -449,7 +459,7 @@ let device = matchMedia('(pointer: coarse)').matches ? 'touch' : 'key';
 const toucheTenue = a => Clavier.tenue(S.clavier, keys, a), nomTouche = a => Clavier.nom(S.clavier, a, tr);
 const kLeft = () => toucheTenue('gauche'), kRight = () => toucheTenue('droite'), kBoost = () => toucheTenue('turbo'), kDown = () => toucheTenue('wheelie');
 addEventListener('keydown', e => {
-  if (Benchmark.enfant || Benchmark.ouvert() || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || $('keySettings').open || $('optionsPanel').open || !$('privacyOverlay').hidden || !$('pages').hidden || !$('log').hidden || !$('tuto').hidden || e.target?.matches?.('input,textarea,select,[contenteditable=true]')) return;
+  if (Benchmark.enfant || Benchmark.ouvert() || e.ctrlKey || e.metaKey || e.altKey || e.isComposing || $('keySettings').open || $('optionsPanel').open || $('defisPanel').open || !$('privacyOverlay').hidden || !$('pages').hidden || !$('log').hidden || !$('tuto').hidden || e.target?.matches?.('input,textarea,select,[contenteditable=true]')) return;
   const game = mode === 'run' || mode === 'count', a = Clavier.action(S.clavier, e.code);
   if (game && a) e.preventDefault(); // pas de défilement pour un raccourci de jeu
   if (e.repeat) return;
@@ -523,7 +533,7 @@ for (const ev of ['touchmove', 'gesturestart']) document.addEventListener(ev, e 
 const WHEELIE = { dur: 2.2, v: 14, grip: .5 };
 function wheelieUp(key = false) {
   const g = G; if (mode !== 'run' || !moto() || g.wa > 0 || g.y > 0 || g.coast || g.sp || g.hang || g.fly) return;
-  g.wh = WHEELIE.dur; g.whK = key; S.whl = 1; Snd.play('whoosh'); feel(.12, 0, 6); lag = Math.max(lag, .6); buzz(15); 
+  g.wh = WHEELIE.dur; g.whK = key; if(!g.defi) S.whl = 1; Snd.play('whoosh'); feel(.12, 0, 6); lag = Math.max(lag, .6); buzz(15); 
 }
 function wheelieStep(dt, live) {
   const g = G; if (g.wh > 0) { g.wh = g.y > 0 || g.coast || g.sp || g.hang || g.fly || g.whK && !kDown() ? 0 : Math.max(0, g.wh - dt); g.wv = 0; g.wa += (1 - g.wa) * (1 - Math.exp(-dt * 9)); return; }
@@ -602,7 +612,7 @@ function step(dt) {
   g.st.dist = g.s - 40; g.st.top = Math.max(g.st.top, displaySpeed(g.v)); g.st.clean = Math.max(g.st.clean, g.s - g.cleanS); g.score += ds * g.mult * (g.boost || hyper ? 2 : 1) * PF();
   if (g.comboT > 0 && (g.comboT -= dt) <= 0) bank(); if ((g.chainT -= dt) <= 0) g.chain = 0;
   // Chrono : à zéro la voiture roule encore sur son élan, un checkpoint peut tout sauver
-  if (!g.sw && !g.sp && !g.hang && !g.fly) g.t -= dt; if (g.t <= 0) { g.t = 0; if (g.rush) return over(); if (!g.coast) { g.coast = true; if (g.story && Story.act() === 3) Snd.play('flat'); big('Panne sèche', 'Atteins le checkpoint sur l\'élan'); } if (g.v < 16) return over(); }
+  if (!g.defi && !g.sw && !g.sp && !g.hang && !g.fly) g.t -= dt; if (g.t <= 0) { g.t = 0; if (g.rush) return over(); if (!g.coast) { g.coast = true; if (g.story && Story.act() === 3) Snd.play('flat'); big('Panne sèche', 'Atteins le checkpoint sur l\'élan'); } if (g.v < 16) return over(); }
   { const n = Math.ceil(g.t); if (n > 0 && n < 6 && n < g.lastTick) Snd.play('tick', [n, g.story ? Story.act() : 0]); g.lastTick = n; } // compte à rebours : un son par seconde franchie, réarmé dès que du temps est rendu
   if (g.sw) sewer(); if (g.sp) space();
   // Le camion-tremplin roule avec le trafic
@@ -612,9 +622,9 @@ function step(dt) {
   if (g.s >= g.cpS[g.cp]) { const o = g.opt[g.side || 1], m = g.mg = g.coast ? 0 : g.t, ext = m < EXTREMIS, clean = !g.hitN && g.st.near - g.near0 >= 3; g.hitN = 0; g.near0 = g.st.near; g.perf = clean ? g.perf + 1 : 0; g.cp++; g.z = o.z; g.risk = o.risk; g.path = (g.path * 2 + (g.side > 0 ? 1 : 0)) & 0xfffff; g.route.push(o.z); g.items = []; g.cars = []; zc.init = false; section(g.cpS[g.cp - 1]); g.st.cps++; const add = (g.story ? grantStory : grant)(g.cp) + (g.risk ? 0 : 2); g.t = Math.min(KEEP, m) + add; g.coast = false; rechargeVisuelle('chrono', g.t - m); const ahead = Math.max(0, m - KEEP), gift = (Math.round(ahead) * 200 * g.cp + (clean ? 2000 * Math.min(g.perf, 5) : 0) + (ext ? 3000 : 0)) * motoF(); g.score += 1000 * g.cp * motoF() + gift; if (m < 3) g.st.extr++; if (clean) g.st.perf++; if (g.comboT > 0) { g.pool += 500 * motoF(); g.comboT = g.comboM; } gainE(25); Snd.play('check'); Snd.zone = g.cp; feel(.35, .05, 14); sqv += 3; $('time').animate([{ transform: 'scale(1.8)', color: '#f7f5ee' }, { transform: 'scale(1)' }], { duration: 600, easing: 'cubic-bezier(.2,1.4,.4,1)' }); buzz([20, 30, 40]); big(g.story && g.cp === GOAL ? tr('Checkpoint {n} !', { n: GOAL }) : ext ? 'In extremis !' : clean ? shout(tr('Sans faute') + (g.perf > 1 ? ' ×' + g.perf : '')) : ZN().name, (ext ? (m > 0 ? tr('À {s} s près', { s: sec(m) }) : tr('Sur l\'élan')) + ', ' : '') + '+' + Math.round(add) + ' s' + (g.risk ? ', points ×2' : ''), !(g.story && g.cp === GOAL) && !ext && !clean); // seul le nom d'ambiance passe en pancarte
     if (gift) pop((ext ? tr('Moins une') : clean ? tr('Sans faute') : tr('{n} s d\'avance', { n: Math.round(ahead) })) + ' +' + fmt(gift), ext ? '#ff3dac' : '#fff07a');
     if (ext) { lastSlo = -9; slowmo(.7); Snd.play('fury'); Snd.slam(1, 300); feel(.6, .09, 18); buzz([40, 30, 120]); } else if (clean) Snd.play('level', Math.min(8, 2 + g.perf)); if (g.story) Story.pass(g.cp); }
-  if (!g.daily && !g.rush && !g.story && !g.rec && S.best > 0 && g.score > S.best) { g.rec = true; big('Nouveau record !'); Snd.play('buy'); }
+  if (!g.defi && !g.daily && !g.rush && !g.story && !g.rec && S.best > 0 && g.score > S.best) { g.rec = true; big('Nouveau record !'); Snd.play('buy'); }
   // Apparition du trafic, en distance relative
-  if (!g.sw && !g.sp) { g.nextRow -= (g.v - TRAFFIC_V) * dt; if (g.nextRow <= 0) { row(g.s + 465); g.nextRow = gap(); } jam(); spawnItems(); }
+  if (!g.sw && !g.sp) { g.nextRow -= (g.v - TRAFFIC_V) * dt; if (g.nextRow <= 0) { row(g.s + 465); g.nextRow = g.defi ? (g.defi === 'boost' ? 110 : 55) : gap(); } if (!g.defi) { jam(); spawnItems(); } }
   traffic(dt, ds); if (mode === 'run' && !g.dead) { items(dt, ds); Rew.rec(dt); } buildPath();
 }
 function traffic(dt, ds) {
@@ -794,6 +804,7 @@ const css = (id, p, v) => { const k = id + p; if (last[k] !== v) { last[k] = v; 
 function hud() { if (G.sc) return put('time', Story.time(20, G.sc.late ? 8 : 7)); drone(G, G.boost || G.pw.hyper > 0 || G.pad > 0 || G.sp);
   const g = G; put('score', fmt(g.score)); put('mult', '×' + g.mult); css('comboBar', '--c', Math.round(clamp(g.comboT / g.comboM, 0, 1) * 50) * 2 + '%'); put('time', g.t.toFixed(1)); const rage = g.pw.hyper > 0, held = !!g.rush && g.J.st === 2, left = held ? 1 : g.dg > 0 ? g.dg / DOGAAN.dur : clamp(g.pw.hyper / POWERS.hyper.dur, 0, 1); $('hud').classList.toggle('rage', rage); $('hud').classList.toggle('ending', rage && !held && g.pw.hyper < 1.2); css('furyEdge', '--f', left.toFixed(2)); $('combo').classList.toggle('on', g.combo > 0 || rage); $('combo').classList.toggle('solo', rage && !g.combo); if (g.combo || rage) { put('pool', fmt(g.pool)); put('cnt', 'Combo ' + g.combo); css('fury', '--f', (rage ? left : Math.round((g.combo - g.fury + g.furyN) / g.furyN * 15) / 15) * 100 + '%'); put('furyT', g.dg > 0 ? 'Dogaan' : rage ? tr('Fureur') : tr('Fureur dans {n}', { n: g.fury - g.combo })); } put('kmh', String(Math.round(displaySpeed(g.v))));
   const a = g.cp ? g.cpS[g.cp - 1] : 40, f = clamp((g.s - a) / (g.cpS[g.cp] - a), 0, 1), L = $('cp').firstChild; L.style.transform = `scaleX(${f.toFixed(3)})`; put('cpTxt', fmt(Math.max(0, Math.round((g.cpS[g.cp] - g.s) / 10) * 10)) + ' m' + (g.risk ? ', points ×2' : '')); { const d = g.cpS[g.cp] - g.s, on = mode === 'run' && d < 900 && !g.coast && !g.rush && !g.sw && !g.sp && !g.fly && !(g.J && g.J.st < 3 && g.J.b > g.s); if (mode !== 'pause') g.vs = lerp(g.vs || g.v, g.v, .05); const e = g.t - d / Math.max(g.vs, 40), c = !on ? '' : e < 0 ? 'late' : e < 3 ? 'tight' : ''; if (on) put('cpTxt', Math.round(d / 10) * 10 + ' m, ' + tr(e < 0 ? 'retard {s} s' : 'avance {s} s', { s: sec(Math.abs(e)) })); if (last.pace !== c) { last.pace = c; $('cp').parentNode.dataset.pace = c; } } { const d = gateS() - g.s, v = mode === 'run' && !g.sp && !g.hang && !g.fly && d < (g.sw ? 330 : 780) && d > (g.sw ? 60 : 110) && !(g.J && (g.J.st === 2 || g.J.st === 3 && clock - g.J.end < 1.4)); if (last.fk !== v) { last.fk = v; $('fork').classList.toggle('on', v); if (v) Snd.play('ui'); } const q = g.x < 0; if (last.fq !== q) { last.fq = q; $('fkL').classList.toggle('sel', q); $('fkR').classList.toggle('sel', !q); } } $('hud').classList.toggle('low', g.t < 6);
+  if (g.defi) { const e=Defis.get(g.defi),v=Defis.valeur(e,g.st);put('cpTxt', tr(e.unite)+' '+fmt(v)+' · '+'★'.repeat(Defis.etoiles(e,v))+'☆'.repeat(3-Defis.etoiles(e,v)));L.style.transform='scaleX('+clamp(defiChrono/e.duree,0,1)+')'; }
   if (g.rush) { put('cpTxt', S.rush ? tr('Record : {n}', { n: fmt(S.rush) }) : tr('Citerne dorée : +1 s')); L.style.transform = `scaleX(${clamp(g.t / 30, 0, 1).toFixed(3)})`; }
   if (g.sw) { put('cpTxt', tr('Points ×{n}, chrono arrêté', { n: roadF() })); L.style.transform = `scaleX(${clamp((g.s - g.sw.s0) / (g.sw.end - g.sw.s0), 0, 1).toFixed(3)})`; } if (g.sp) { put('cpTxt', tr('Astéroïdes')); L.style.transform = `scaleX(${clamp((g.s - g.sp.s0) / (g.sp.end - g.sp.s0), 0, 1).toFixed(3)})`; } $('hud').classList.toggle('sewer', !!(g.sw || g.sp || g.hang || g.fly));
   css('dog', '--g', Math.round(g.dg > 0 ? g.dg / DOGAAN.dur * 100 : g.dog)); $('dog').classList.toggle('ready', g.dog >= 100); $('dog').classList.toggle('on', g.dg > 0);
@@ -807,20 +818,21 @@ function hud() { if (G.sc) return put('time', Story.time(20, G.sc.late ? 8 : 7))
   if (g.dead) h = Rew.on || !Tuto.seen('rew') ? '' : Rew.hint(); document.body.classList.toggle('ko', !!g.dead);
   if (h) $('hint').textContent = tr(h); $('hint').classList.toggle('on', !!h); Tuto.hud();
 }
-function setMode(m) { if (m !== 'run') { annuleTurboGeste(); boostAppui=null; RechargeFX.efface(); OndeTurbo.efface(); } if ($('optionsPanel').open) $('optionsPanel').close(); doubleTap.reset(); if (m !== 'run' && m !== 'count') keys.clear(); mode = m; document.body.dataset.mode = m; $('over').hidden = m !== 'over'; $('pause').hidden = m !== 'pause'; $('tuto').hidden = m !== 'tuto'; $('log').hidden = true; $('logBtn').hidden = $('logBtn2').hidden = !Story.log.length; Snd.lvl = m === 'run' || m === 'count' ? 1 : 0; const f = { menu: 'play', over: 'again', pause: 'resume', tuto: 'tutoOk' }[m]; if (f) $(f).focus({ preventScroll: true }); else if (document.activeElement) document.activeElement.blur(); }
+function setMode(m) { if (m !== 'run') { annuleTurboGeste(); boostAppui=null; RechargeFX.efface(); OndeTurbo.efface(); } if ($('optionsPanel').open) $('optionsPanel').close(); if ($('defisPanel').open) $('defisPanel').close(); doubleTap.reset(); if (m !== 'run' && m !== 'count') keys.clear(); mode = m; document.body.dataset.mode = m; $('over').hidden = m !== 'over'; $('pause').hidden = m !== 'pause'; $('tuto').hidden = m !== 'tuto'; $('log').hidden = true; $('logBtn').hidden = $('logBtn2').hidden = !Story.log.length; Snd.lvl = m === 'run' || m === 'count' ? 1 : 0; const f = { menu: 'play', over: 'again', pause: 'resume', tuto: 'tutoOk' }[m]; if (f) $(f).focus({ preventScroll: true }); else if (document.activeElement) document.activeElement.blur(); }
 let cd = 0;
 function start(daily = false) {
-  Snd.init(); const D = daily === true ? dayInfo() : null, rush = daily === 'rush', story = daily === 'story'; if (D) carI = D.car; else if (G.daily || rush || story) carI = myCar(); if (!D && !S.cars.includes(CARS[carI].id)) return; newGame(false, D, rush, story); if (!D) seed = Math.random() * 1000; zc.init = false; Snd.zone = 0; last.fk = false; Snd.startRun(); lag = lean = wheelie = sq = sqv = 0; $('word').classList.remove('go'); $('banked').classList.remove('go'); camX = 0; keys.clear(); boosters.clear(); touch.id = null; trauma = 0; sway = swv = camV = 0; Snd.moto = moto(); $('tag').hidden = !moto() && !story; $('tag').textContent = tr('Moto ×2'); delete last.tag; $('hud').classList.toggle('story', story); Story.leave(); Rew.reset(); if (story) Story.start(); $('dog').hidden = rush; $('whl').hidden = !moto(); kx = kvx = ky = kvy = sloT = shotK = 0; duoF = 1; lastSlo = lastBoom = lastPow = serieT = clock - 9; $('pops').replaceChildren(); $('big').classList.remove('go'); setMode('count'); cd = 3.2; cdN = 4; buildPath(); hud();
+  Snd.init(); const e = typeof daily === 'string' && daily.startsWith('defi:') ? Defis.get(daily.slice(5)) : null, D = e ? {defi:e.id, seed:e.seed, z:e.zone, bend:e.seed % 1000,car:CARS.findIndex(c=>c.id===e.voiture)} : daily === true ? dayInfo() : null, rush = daily === 'rush', story = daily === 'story'; if (D) carI = D.car; else if (G.daily || G.defi || rush || story) carI = myCar(); if (!D && !S.cars.includes(CARS[carI].id)) return; newGame(false, D, rush, story); if (!D) seed = Math.random() * 1000; zc.init = false; Snd.zone = 0; last.fk = false; Snd.startRun(); lag = lean = wheelie = sq = sqv = 0; $('word').classList.remove('go'); $('banked').classList.remove('go'); camX = 0; keys.clear(); boosters.clear(); touch.id = null; trauma = 0; sway = swv = camV = 0; Snd.moto = moto(); $('tag').hidden = !moto() && !story; $('tag').textContent = tr('Moto ×2'); delete last.tag; $('hud').classList.toggle('story', story); Story.leave(); Rew.reset(); if (story) Story.start(); $('dog').hidden = rush; $('whl').hidden = !moto(); kx = kvx = ky = kvy = sloT = shotK = 0; duoF = 1; lastSlo = lastBoom = lastPow = serieT = clock - 9; $('pops').replaceChildren(); $('big').classList.remove('go'); setMode('count'); cd = 3.2; cdN = 4; buildPath(); hud();
 }
 let cdN = 4;
-const myCar = () => Math.max(0, CARS.findIndex(c => c.id === (S.mode === 'story' ? S.story : S).car)), again = () => start(G.rush ? 'rush' : G.story ? 'story' : !!G.daily);
-function countdown(dt) { cd -= dt * 1.55; const n = Math.ceil(cd); if (n < cdN) { cdN = n; if (n > 0 && n < 4) { big(String(n)); Snd.play('count'); } if (n <= 0) { big('Fonce !', G.daily ? 'Défi du jour' : G.rush ? 'Vise les citernes dorées : +1 s' : moto() ? 'Points ×2' : G.story ? tr('Objectif : checkpoint {n}', { n: GOAL }) : ''); Snd.play('go'); feel(.3, 0, 10); setMode('run'); } } }
+const myCar = () => Math.max(0, CARS.findIndex(c => c.id === (S.mode === 'story' ? S.story : S).car)), again = () => start(G.defi ? 'defi:'+G.defi : G.rush ? 'rush' : G.story ? 'story' : !!G.daily);
+function countdown(dt) { cd -= dt * 1.55; const n = Math.ceil(cd); if (n < cdN) { cdN = n; if (n > 0 && n < 4) { big(String(n)); Snd.play('count'); } if (n <= 0) { big('Fonce !', G.defi ? tr(Defis.get(G.defi).titre) : G.daily ? 'Défi du jour' : G.rush ? 'Vise les citernes dorées : +1 s' : moto() ? 'Points ×2' : G.story ? tr('Objectif : checkpoint {n}', { n: GOAL }) : ''); Snd.play('go'); feel(.3, 0, 10); setMode('run'); } } }
 function pause() { refresh(); Rew.stop(); setMode('pause'); Snd.drive(0, false, false); } function resume() { if (Benchmark.fermer()) return; if ($('keySettings').open) { $('keySettings').close(); return; } if (fermerOptions()) return; keys.clear(); lastT = performance.now(); setMode('run'); }
-function over() {
+function over(abandon=false) {
+  if(G.defi) return bilanDefi(abandon);
   Story.leave(); if (G.dead) Snd.hush(false); bank(true); const g = G, st = g.st, left = Math.round(g.cpS[g.cp] - g.s), dy = g.daily && (S.dy && S.dy.d === g.daily.k ? { ...S.dy } : { d: g.daily.k, best: 0, n: 0, medal: 0 }), W = g.story ? S.story : S, best0 = dy ? dy.best : g.rush ? S.rush || 0 : g.story ? W.cp : S.best, res = g.story ? st.cps : g.score, rec = res > best0; setMode('over'); Snd.play('over'); Snd.drive(0, false, false);
   const pay = st.orbs + st.cps * 25 + (g.rush ? Math.floor(g.J.n / 10) : 0), earned = pay - (g.paid || 0); g.paid = pay; S.bank += earned; if (!g.counted) { S.runs++; if (g.story) W.runs++; g.counted = true; }
   if (g.bestPool > (S.bestCombo || 0)) S.bestCombo = g.bestPool;
-  $('ovWhy').textContent = g.dead ? tr('Arrêté net à {n} m du checkpoint', { n: fmt(left) }) : left < 500 ? tr('À {n} m du checkpoint, il manquait {s} s', { n: fmt(left), s: sec(Math.max(.1, left / baseV(g.cp))) }) : tr('Temps écoulé : {zone}', { zone: tr(ZN().name) }); { const e = $('ovScore'), T0 = performance.now(), to = res, of = g.story ? (st.cps < GOAL ? ' / ' + GOAL : '') : '', up = () => { const f = clamp((performance.now() - T0) / 900, 0, 1); e.textContent = fmt(to * (1 - Math.pow(1 - f, 3))) + of; if (f < 1 && mode === 'over') { if (Math.random() < .35) Snd.play('ui'); setTimeout(up, 32); } else if (f >= 1) e.animate([{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'cubic-bezier(.2,1.6,.4,1)' }); }; up(); } $('ovBest').textContent = rec ? tr(dy ? 'Nouveau record du jour' : 'Nouveau record') : tr(dy ? 'Record du jour : {n}' : 'Record : {n}', { n: fmt(best0) });
+  $('ovWhy').textContent = g.dead ? tr('Arrêté net à {n} m du checkpoint', { n: fmt(left) }) : left < 500 ? tr('À {n} m du checkpoint, il manquait {s} s', { n: fmt(left), s: sec(Math.max(.1, left / baseV(g.cp))) }) : tr('Temps écoulé : {zone}', { zone: tr(ZN().name) }); { const e = $('ovScore'), T0 = performance.now(), to = res, of = g.story ? (st.cps < GOAL ? ' / ' + GOAL : '') : '', up = () => { if(G !== g || mode !== 'over') return; const f = clamp((performance.now() - T0) / 900, 0, 1); e.textContent = fmt(to * (1 - Math.pow(1 - f, 3))) + of; if (f < 1 && mode === 'over') { if (Math.random() < .35) Snd.play('ui'); setTimeout(up, 32); } else if (f >= 1) e.animate([{ transform: 'scale(1.25)' }, { transform: 'scale(1)' }], { duration: 300, easing: 'cubic-bezier(.2,1.6,.4,1)' }); }; up(); } $('ovBest').textContent = rec ? tr(dy ? 'Nouveau record du jour' : 'Nouveau record') : tr(dy ? 'Record du jour : {n}' : 'Record : {n}', { n: fmt(best0) });
   $('ovDay').hidden = !dy; if (dy) { // médailles payées une seule fois par jour
     dy.best = Math.max(dy.best, Math.round(g.score)); dy.n++; while (dy.medal < 3 && dy.best >= MEDALS[dy.medal][1]) { S.bank += MEDALS[dy.medal][2]; dy.medal++; Snd.play('buy'); } S.dy = dy;
     $('ovDay').innerHTML = MEDALS.map(([n, v, pay, c], i) => `<div class="${i < dy.medal ? 'got' : ''}" style="--m:${c}"><b>${tr(n)}</b>${i < dy.medal ? '+' + shards(pay) : fmt(v)}</div>`).join('');
@@ -844,6 +856,28 @@ function buyUp(k) { const t = S.story, c = UPS[k].cost[t.up[k]]; if (!c || S.ban
 function menu() {
   GFX.spd = GFX.spd2 = 0; Story.leave();
   carI = myCar(); newGame(true); Snd.track(0); Snd.clear(); headAcc = 0; seed = Math.random() * 1000; zc.init = false; setMode('menu'); $('hint').classList.remove('on'); refresh(); }
+// Un seul rendu partagé entre le bilan et le record au garage.
+const etoilesDefi = n => '<span class="defi-stars" role="img" aria-label="'+tr('{n} étoiles',{n})+'">'+Array.from({length:3},(_,i)=>'<span aria-hidden="true" class="'+(i<n?'earned':'unearned')+'">'+(i<n?'★':'☆')+'</span>').join('')+'</span>';
+function ouvrirDefis() {
+  const d=Defis.normalise(S.defis);
+  $('defisList').innerHTML=Defis.liste.map(e=>'<button type="button" data-defi="'+e.id+'"><strong>'+tr(e.titre)+'</strong><span>'+tr(e.conseil)+'</span><small>'+e.duree+' s · '+CARS.find(c=>c.id===e.voiture).name+' · '+tr(e.unite)+': '+e.buts.join(' / ')+'</small>'+etoilesDefi(d[e.id].n)+'</button>').join('');
+  $('defisPanel').showModal();$('defisClose').focus();
+}
+function bilanDefi(abandon) {
+ const g=G,e=Defis.get(g.defi);
+ if(g.counted) return;
+ g.counted=true;Story.leave(); Snd.hush(false);bank(true);setMode('over');Snd.drive(0,false,false);
+ const r=Benchmark.enfant?{n:0,v:0,gain:0}:Defis.bilan(S,e,g.st,abandon);save();
+ // Pas de jingle de défaite après un objectif réussi. Un seul son, même si le record est égalé.
+ if (!abandon && r.n > 0) Snd.victory(); else Snd.play('over');
+ $('ovWhy').textContent=tr(e.titre);
+ $('ovScore').innerHTML=etoilesDefi(r.n);
+ $('ovBest').textContent=abandon?tr('Défi abandonné'):r.n?tr('Défi réussi'):tr('Objectif non atteint');
+ $('ovClock').hidden=$('ovDay').hidden=$('ovRoute').hidden=$('ovMiss').hidden=$('ovUps').hidden=true;
+ $('ovStats').innerHTML='<div><dt>'+tr(e.unite)+'</dt><dd>'+fmt(r.v)+'</dd></div><div><dt>'+tr('Éclats')+'</dt><dd>+'+r.gain+'</dd></div>';
+ $('ovNext').textContent=tr('Record : {n}',{n:fmt(Defis.normalise(S.defis)[e.id].v)});
+ $('ovBar').parentNode.hidden=true; $('toMenu').textContent=tr('Garage et modes');
+}
 function refresh() {
   const c = CARS[carI], own = S.cars.includes(c.id); $('carName').textContent = c.name; $('carDesc').textContent = tr(c.desc); $('carDesc').classList.toggle('risk', !!c.moto); const story = S.mode === 'story', t = S.story; $('menu').classList.toggle('story', story); for (const m of ['story', 'arcade']) $(m).setAttribute('aria-pressed', S.mode === m);
   $('record').textContent = story ? (t.cp ? tr('Record : checkpoint {n}', { n: t.cp + (t.cp < GOAL ? ' / ' + GOAL : '') }) : tr('Atteins le checkpoint {n}', { n: GOAL })) : S.best ? tr('Record : {n}', { n: fmt(S.best) }) : tr('Atteins le checkpoint avant la fin du chrono'); $('bank').textContent = shards(S.bank); $('pagesBtn').hidden = !story; Story.mark(); $('missT').textContent = tr(story ? 'Améliorations' : 'Missions'); $('prev').hidden = $('nextc').hidden = story && S.cars.filter(rides).length < 2; showUps();
@@ -935,8 +969,9 @@ $('keySettings').addEventListener('keydown', e => {
 
 on('play', () => { Snd.init(); const c = CARS[carI]; if (S.cars.includes(c.id)) return Tuto.play(S.mode === 'story' ? 'story' : false); if (S.bank < c.price) return Snd.play('no'); S.bank -= c.price; S.cars.push(c.id); S.car = c.id; save(); Snd.play('buy'); refresh(); });
 for (const m of ['story', 'arcade']) on(m, () => setGame(m)); for (const i of ['ups', 'ovUps']) on(i, e => { const k = e.target.closest('[data-up]')?.dataset.up; if (k) buyUp(k); });
+on('defisBtn', ouvrirDefis); on('defisClose',()=>$('defisPanel').close()); on('defisList',ev=>{const id=ev.target.closest('[data-defi]')?.dataset.defi;if(id){$('defisPanel').close();start('defi:'+id);}});
 on('pagesBtn', () => Story.open()); on('pagesOk', () => Story.pagesOk()); on('goOn', () => Story.goOn()); on('finMenu', () => { Story.home = true; over(); Story.home = false; menu(); }); // rentrer après la fin n'est pas une défaite
-on('prev', () => pick(-1)); on('nextc', () => pick(1)); on('again', again); on('daily', () => Tuto.play(true)); on('rush', () => Tuto.play('rush')); on('toMenu', menu); on('pauseBtn', () => mode === 'run' && pause()); on('resume', resume); on('quit', () => over());
+on('prev', () => pick(-1)); on('nextc', () => pick(1)); on('again', again); on('daily', () => Tuto.play(true)); on('rush', () => Tuto.play('rush')); on('toMenu', menu); on('pauseBtn', () => mode === 'run' && pause()); on('resume', resume); on('quit', () => over(!!G.defi));
 for (const i of ['duoBtn', 'duoBtn2']) on(i, () => { if (moto()) S.duoCam = S.duoCam === 'proche' ? 'profil' : 'proche'; else S.cine = !S.cine; save(); refresh(); Snd.play('ui'); });
 for (const i of ['swipeBtn', 'swipeBtn2']) on(i, () => { S.swipe = S.swipe === 'wheelie' ? 'rembobinage' : 'wheelie'; save(); refresh(); Snd.play('ui'); });
 for(const i of ['fastTurboBtn','fastTurboBtn2'])on(i,()=>{S.turboDirect=!S.turboDirect;annuleTurboGeste();boostAppui=null;save();refresh();});
@@ -1006,13 +1041,14 @@ function tick(raw, now = performance.now()) {
   { const f = G.duo ? G.duo.f : G.wr ? wrF() : 1; duoF += (f - duoF) * (1 - Math.exp(-raw * (G.duo ? 22 : G.wr ? 12 : 7))); }
   const cam = sloT > 0 ? 1 - .8 * Math.pow(sloT / sloD, .6) : 1; sloT = Math.max(0, sloT - (now < stopUntil ? 0 : raw));
   const dt = raw * (now < stopUntil ? .04 : Math.min(cam, duoF, Rew.flow(raw))); // arrêt sur image, puis ralenti qui se relâche
+  if(mode==='run' && G.defi){defiChrono=Math.max(0,defiChrono-raw);G.t=defiChrono;if (!defiChrono && !Rew.on) over();}
   if (mode === 'count') countdown(raw);
   if (Rew.on) Rew.play(raw); else if (mode !== 'over' && !G.dead) { let r = dt; while (r > .0001) { const h = Math.min(r, 1 / 60); step(h); r -= h; if (mode === 'over' || G.dead) break; } } else { if (mode === 'run' && (Rew.wait -= raw) <= 0) over(); const d = mode === 'run' ? dt : raw; G.v *= Math.exp(-d * 2); G.s = Math.min(G.s + G.v * d, G.cpS[G.cp] - 4); if (G.dead) { G.fall += (-G.dead * 1.45 - G.fall) * (1 - Math.exp(-d * 8)); G.wa *= Math.exp(-d * 6); traffic(d, 0); if (G.crush) wreckStep(d); } U.uS.value = G.s; buildPath(); stepFx(d); if (mode === 'run') Rew.recWreck(d); }
   if (mode === 'run') { Snd.lvl = G.boost || G.pw.hyper > 0 ? 1.6 : G.mult >= 3 ? 1.2 : 1; Snd.lead = G.pw.hyper > 0 ? 2 : G.mult >= 4 ? 1 : 0; }
   Snd.power(mode === 'run' && G.dg > 0 && !Rew.on, G.dog > 0);
   if (Snd.sons?.['avant-choc']) Snd.avantChoc(dangerSonore());
-  if (mode === 'run' || mode === 'count') { hud(); Snd.drive(G.v, G.boost || G.pw.hyper > 0, !G.dead && !Rew.on && G.sc?.st !== 'hit', G.skid || 0, G.y > .5); }
-  draw(raw); if (mode === 'run' && !G.dead && !Rew.on && !G.sc) RechargeFX.affiche(now, origineRecharge, {reduit:S.calm, leger:HEAVY()}); else { RechargeFX.efface(); OndeTurbo.efface(); } if (S.calm) OndeTurbo.efface(); Tuto.check();
+  if (mode === 'run' || mode === 'count') { if(G.defi) G.t=defiChrono; hud(); Snd.drive(G.v, G.boost || G.pw.hyper > 0, !G.dead && !Rew.on && G.sc?.st !== 'hit', G.skid || 0, G.y > .5); }
+  draw(raw); if (mode === 'run' && !G.dead && !Rew.on && !G.sc) RechargeFX.affiche(now, origineRecharge, {reduit:S.calm, leger:HEAVY()}); else { RechargeFX.efface(); OndeTurbo.efface(); } if (S.calm) OndeTurbo.efface(); if(!G.defi) Tuto.check();
 }
 addEventListener('resize', () => GFX.r && fit());
 (async () => {

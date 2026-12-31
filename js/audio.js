@@ -6,6 +6,7 @@ const CRI = 36; // s : juste avant le « Dogaan ! » du refrain, dans le morceau
 const BOOST = TRACKS.length, FILES = [...TRACKS, 'music/dogaan.mp3']; // hors rotation : le morceau du pouvoir DOGAAN
 const VOIX = 'js/assets/voix/';
 const SONS = 'js/assets/sons/';
+const VICTORY_FILE = null; // 'victoire.mp3' lorsque la prise originale choisie est disponible localement
 // Régimes mesurés sur la Mercedes au banc, et non le chiffre approximatif du nom de fichier.
 const MOTEUR = { bas: 2544, haut: 6210, min: 1800, max: 6300, fonduBas: 3100, fonduHaut: 5500, rapports: [30, 48, 70, 95, 125, 185], hysterese: 3, reprise: .18, volume: .52 };
 const PNEUS = { seuil: .23, pause: .10, volume: .68 };
@@ -85,6 +86,7 @@ const Snd = {
       return c.decodeAudioData(await r.arrayBuffer());
     };
     this.chargementSons = Promise.allSettled([
+      ...(VICTORY_FILE ? [charge(VICTORY_FILE).then(b => { son.victory = { b, plages:[[0, Math.min(3,b.duration)]], dernier:-1 }; })] : []),
       ...['accrochages', 'pneus', 'avant-choc', 'crash', 'camions', 'citernes', 'secondaires', 'klaxons', 'turbo-1', 'turbo-2', 'turbo-3'].map(async nom => {
         const [b, plages] = await Promise.all([charge(nom + '.mp3'), fetch(SONS + nom + '.json').then(r => { if (!r.ok) throw new Error(nom); return r.json(); })]);
         if (!Array.isArray(plages) || !plages.length || plages.some(p => !Array.isArray(p) || p.length !== 2 || !Number.isFinite(p[0]) || !Number.isFinite(p[1]) || p[0] < 0 || p[1] <= 0 || p[0] + p[1] > b.duration + .02)) throw new Error(nom);
@@ -251,6 +253,11 @@ const Snd = {
     this.wg.gain.setTargetAtTime(active ? .02 + k * k * .06 + (boost ? .07 : 0) : 0, t, .12); this.wf.frequency.setTargetAtTime(500 + k * 1300, t, .1);
     this.musF.frequency.setTargetAtTime(active ? (air ? 1100 : 6000 + k * 9000) : this.live() ? 1500 : 900, t, air ? .06 : .3);
     this.kg.gain.setTargetAtTime(active && !pneus ? skid * .1 : 0, t, .04);
+  },
+  victory() {
+    if (!this.c || this.c.state !== 'running' || !this.fxOn) return;
+    if (this.echantillon('victory', this.fx, .72)) return;
+    this.play('buy'); // confirmation existante, positive, en attendant le fichier local
   },
   play(n, k = 0, pan = 0) {
     if (!this.c || this.c.state !== 'running' || !this.fxOn) return; const t = this.c.currentTime; let F = this.fx; if (pan && this.c.createStereoPanner) { F = this.c.createStereoPanner(); F.pan.value = clamp(pan, -.9, .9); F.connect(this.fx); setTimeout(() => F.disconnect(), 1500); } const h = m => 440 * Math.pow(2, (m - 69) / 12);
