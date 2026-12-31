@@ -54,7 +54,12 @@ const DeuxRoues = {
     return false;
   },
   active: d=>!!d && Math.abs(d.tilt)>.32,
-  // Le rayon de collision habituel reste conservateur : pas de traversée artificielle.
+  // Réduit progressivement l'empreinte latérale de la caisse tant qu'elle est inclinée.
+  // À pleine inclinaison, 24 % de marge, mais un contact au centre reste fatal.
+  halfWidth(d, normal=.92) {
+    const t=Math.min(1,Math.abs(d?.tilt || 0)/DEUX_ROUES.angle);
+    return normal*(1-.24*t*t);
+  },
   grip: d=>1-(d?Math.abs(d.tilt)/DEUX_ROUES.angle*(DEUX_ROUES.perte+(DEUX_ROUES.perteTurbo-DEUX_ROUES.perte)*(d.stabilise||0)):0),
   pose(d, roll) {
     if(!d || !d.tilt) return [roll,0];
