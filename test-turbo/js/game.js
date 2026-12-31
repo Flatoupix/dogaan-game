@@ -187,6 +187,26 @@ function boom(x, y, s, v, p, c) { // p : 1 voiture, 2 poids lourd, 4 citerne
   if (p > 1.5) for (let i = 0; i < p * 1.5; i++) fire(x + (Math.random() - .5) * p * 2, y + 1 + Math.random() * p, s, v * .97, 1.6 + p * .55, 1 + Math.random() * .4, 1, (Math.random() - .5) * 5, 4 + p * 1.6);
   bits(x, y, s, v, p > 3 ? 22 : p > 1.5 ? 9 : 4, 6 + p * 3, c);
 }
+// Les flammes sont rejetées derrière le véhicule, sans débris ni effet sur les collisions.
+const ECLAT_TURBO = [{ n: 0, rayon: 0, duree: 0 }, { n: 2, rayon: 3.5, duree: .24 }, { n: 4, rayon: 5.2, duree: .30 }, { n: 7, rayon: 7.5, duree: .38 }];
+function impulsionTurbo(niveau) {
+  if (S.calm || Benchmark.enfant) return;
+  const g = G, p = ECLAT_TURBO[niveau]; if (!p) return;
+  const n = HEAVY() ? Math.ceil(p.n / 2) : p.n;
+  for (let i = 0; i < n; i++) {
+    const cote = i % 2 ? 1 : -1;
+    fire(g.x + cote * (.45 + (i >> 1) * .28), g.y + .35, g.s - 1.8 - (i >> 1) * .2, g.v * .85, .65 + niveau * .25 + (i >> 1) * .18, p.duree, 0, cote * (1.7 + niveau * .8), .5 + niveau * .2);
+  }
+  if (g.rings.length < 18) g.rings.push({ x: g.x, s: g.s - 1.5, v: g.v * .8, t: 0, d: p.duree + .08, r: p.rayon, k: 0 });
+}
+const RechargeFX = creerRechargeFX(document);
+function rechargeVisuelle(type, gain, cote = 0) {
+  if (mode === 'run' && !Benchmark.enfant && !S.calm && !G.dead && !Rew.on) RechargeFX.ajoute(type, gain, cote);
+}
+function origineRecharge(cote) {
+  const p = new THREE.Vector3(G.x + (cote || (G.vx >= 0 ? 1 : -1)) * 1.25, G.y + .9, 0).project(camera);
+  return { x: clamp((p.x * .5 + .5) * innerWidth, innerWidth * .12, innerWidth * .88), y: clamp((.5 - p.y * .5) * innerHeight, innerHeight * .52, innerHeight * .83) };
+}
 function stepFx(dt) {
   const g = G; for (const L of [g.fx, g.bits, g.rings]) for (let i = L.length - 1; i >= 0; i--) { const o = L[i]; o.s += o.v * dt; const dead = L === g.bits ? (o.l -= dt) <= 0 : (o.t += dt / o.d) >= 1; if (dead || o.s < g.s - 12) { L.splice(i, 1); continue; } if (L === g.rings) continue;
     o.x += o.vx * dt; o.y += o.vy * dt; if (L === g.fx) { o.vy *= Math.exp(-dt * 1.6); o.vx *= Math.exp(-dt * 2); } else { o.vy -= 26 * dt; o.a += o.ra * dt; o.b += o.rb * dt; if (o.y < .15) { o.y = .15; o.vy = Math.abs(o.vy) * .5; o.vx *= .75; o.v *= .82; } } }
@@ -353,7 +373,7 @@ function dogaanStep(dt) { // la Fureur est incluse : invincible, plus rapide, ai
   const g = G, J = g.J; if (!(g.dg > 0)) return; g.dg = Math.max(J && g.s > J.a - 20 && g.s < J.b ? .3 : 0, g.dg - dt); g.pw.hyper = Math.max(g.pw.hyper, g.dg);
   if ((g.dgR -= dt) <= 0 && !g.sp && !g.wr) { g.dgR = .3; g.rings.push({ x: g.x, s: g.s, v: g.v, t: 0, d: .45, r: DOGAAN.r + 2, k: 0 }); }
 }
-const gainE = n => { G.energy = Math.min(100, G.energy + n * CARS[carI].turbo); };
+const gainE = (n, cote = 0) => { const avant = G.energy; G.energy = Math.min(100, G.energy + n * CARS[carI].turbo); rechargeVisuelle('turbo', G.energy - avant, cote); };
 
 // Défoncer (voiture seulement) : over = vitesse au-dessus de l'allure de croisière du tronçon (m/s), donc turbo ou flèches ; keep = part de vitesse gardée selon l'obstacle.
 // Un obstacle absent de keep (camion, bloc, astéroïde) arrête toujours. cost = turbo perdu sur une berline ; une moto percutée au turbo part sans le couper.
@@ -511,7 +531,7 @@ function step(dt) {
   const car = CARS[carI], g = G, live = mode === 'run', hyper = g.pw.hyper > 0; g.inv = Math.max(0, g.inv - dt);
   // Turbo : le niveau choisi reste actif jusqu’au prochain geste ou à l’épuisement.
   const avantTurbo = g.boostActif || 0, niveauTurbo = live ? Turbo.avance(g, dt, hyper) : 0;
-  if (niveauTurbo && niveauTurbo !== avantTurbo) { Snd.play('boost'); feel(.25 + .08 * niveauTurbo, 0, 9 + niveauTurbo * 3); lag = 1.7; wheelie = 1; sqv -= 4; Snd.slam(.45, 500); buzz(12 + niveauTurbo * 6); kickCam(0, 2 + niveauTurbo); }
+  if (niveauTurbo && niveauTurbo !== avantTurbo) { if (niveauTurbo > avantTurbo) impulsionTurbo(niveauTurbo); Snd.play('boost'); feel(.25 + .08 * niveauTurbo, 0, 9 + niveauTurbo * 3); lag = 1.7; wheelie = 1; sqv -= 4; Snd.slam(.45, 500); buzz(12 + niveauTurbo * 6); kickCam(0, 2 + niveauTurbo); }
   g.boostActif = niveauTurbo;
   dogaanStep(dt);
   g.boost = g.boostT > 0; g.pad = Math.max(0, g.pad - dt); g.pw.hyper = Math.max(0, g.pw.hyper - dt); g.pw.magnet = Math.max(0, g.pw.magnet - dt); if (hyper && g.pw.hyper <= 0) { g.inv = .8; g.fury = g.combo + g.furyN; g.hx = 0; }
@@ -550,7 +570,7 @@ function step(dt) {
   if (g.liftS && g.s > g.liftS && !g.sw && !g.sp) { g.liftS = 0; const l = 1 + Math.floor(g.Ri() * 2), s = g.s + 465; g.items.push({ k: g.liftK, s, x: LANES[l], y: 0, v: TRAFFIC_V }); g.cars = g.cars.filter(c => c.l !== l || Math.abs(c.s - s) > 45); g.nextRow = Math.max(g.nextRow, 60); }
   // Checkpoint
   if (g.s >= g.cpS[g.cp] && story20()) return Story.scene();
-  if (g.s >= g.cpS[g.cp]) { const o = g.opt[g.side || 1], m = g.mg = g.coast ? 0 : g.t, ext = m < EXTREMIS, clean = !g.hitN && g.st.near - g.near0 >= 3; g.hitN = 0; g.near0 = g.st.near; g.perf = clean ? g.perf + 1 : 0; g.cp++; g.z = o.z; g.risk = o.risk; g.path = (g.path * 2 + (g.side > 0 ? 1 : 0)) & 0xfffff; g.route.push(o.z); g.items = []; g.cars = []; zc.init = false; section(g.cpS[g.cp - 1]); g.st.cps++; const add = (g.story ? grantStory : grant)(g.cp) + (g.risk ? 0 : 2); g.t = Math.min(KEEP, m) + add; g.coast = false; const ahead = Math.max(0, m - KEEP), gift = (Math.round(ahead) * 200 * g.cp + (clean ? 2000 * Math.min(g.perf, 5) : 0) + (ext ? 3000 : 0)) * motoF(); g.score += 1000 * g.cp * motoF() + gift; if (m < 3) g.st.extr++; if (clean) g.st.perf++; if (g.comboT > 0) { g.pool += 500 * motoF(); g.comboT = g.comboM; } gainE(25); Snd.play('check'); Snd.zone = g.cp; feel(.35, .05, 14); sqv += 3; $('time').animate([{ transform: 'scale(1.8)', color: '#f7f5ee' }, { transform: 'scale(1)' }], { duration: 600, easing: 'cubic-bezier(.2,1.4,.4,1)' }); buzz([20, 30, 40]); big(g.story && g.cp === GOAL ? tr('Checkpoint {n} !', { n: GOAL }) : ext ? 'In extremis !' : clean ? shout(tr('Sans faute') + (g.perf > 1 ? ' ×' + g.perf : '')) : ZN().name, (ext ? (m > 0 ? tr('À {s} s près', { s: sec(m) }) : tr('Sur l\'élan')) + ', ' : '') + '+' + Math.round(add) + ' s' + (g.risk ? ', points ×2' : ''), !(g.story && g.cp === GOAL) && !ext && !clean); // seul le nom d'ambiance passe en pancarte
+  if (g.s >= g.cpS[g.cp]) { const o = g.opt[g.side || 1], m = g.mg = g.coast ? 0 : g.t, ext = m < EXTREMIS, clean = !g.hitN && g.st.near - g.near0 >= 3; g.hitN = 0; g.near0 = g.st.near; g.perf = clean ? g.perf + 1 : 0; g.cp++; g.z = o.z; g.risk = o.risk; g.path = (g.path * 2 + (g.side > 0 ? 1 : 0)) & 0xfffff; g.route.push(o.z); g.items = []; g.cars = []; zc.init = false; section(g.cpS[g.cp - 1]); g.st.cps++; const add = (g.story ? grantStory : grant)(g.cp) + (g.risk ? 0 : 2); g.t = Math.min(KEEP, m) + add; g.coast = false; rechargeVisuelle('chrono', g.t - m); const ahead = Math.max(0, m - KEEP), gift = (Math.round(ahead) * 200 * g.cp + (clean ? 2000 * Math.min(g.perf, 5) : 0) + (ext ? 3000 : 0)) * motoF(); g.score += 1000 * g.cp * motoF() + gift; if (m < 3) g.st.extr++; if (clean) g.st.perf++; if (g.comboT > 0) { g.pool += 500 * motoF(); g.comboT = g.comboM; } gainE(25); Snd.play('check'); Snd.zone = g.cp; feel(.35, .05, 14); sqv += 3; $('time').animate([{ transform: 'scale(1.8)', color: '#f7f5ee' }, { transform: 'scale(1)' }], { duration: 600, easing: 'cubic-bezier(.2,1.4,.4,1)' }); buzz([20, 30, 40]); big(g.story && g.cp === GOAL ? tr('Checkpoint {n} !', { n: GOAL }) : ext ? 'In extremis !' : clean ? shout(tr('Sans faute') + (g.perf > 1 ? ' ×' + g.perf : '')) : ZN().name, (ext ? (m > 0 ? tr('À {s} s près', { s: sec(m) }) : tr('Sur l\'élan')) + ', ' : '') + '+' + Math.round(add) + ' s' + (g.risk ? ', points ×2' : ''), !(g.story && g.cp === GOAL) && !ext && !clean); // seul le nom d'ambiance passe en pancarte
     if (gift) pop((ext ? tr('Moins une') : clean ? tr('Sans faute') : tr('{n} s d\'avance', { n: Math.round(ahead) })) + ' +' + fmt(gift), ext ? '#ff3dac' : '#fff07a');
     if (ext) { lastSlo = -9; slowmo(.7); Snd.play('fury'); Snd.slam(1, 300); feel(.6, .09, 18); buzz([40, 30, 120]); } else if (clean) Snd.play('level', Math.min(8, 2 + g.perf)); if (g.story) Story.pass(g.cp); }
   if (!g.daily && !g.rush && !g.story && !g.rec && S.best > 0 && g.score > S.best) { g.rec = true; big('Nouveau record !'); Snd.play('buy'); }
@@ -578,12 +598,12 @@ function traffic(dt, ds) {
     c.oz = over; if (over && g.y < hy) c.min = Math.min(c.min ?? 9, dx - c.w / 2 - halfW());
     if (dz < -c.len / 2 - 1) { c.done = true;
       if (dx < c.w / 2 + 1 && g.y > 0) { act('Survolé', 400, 2, '#66ffb0'); Snd.play('near', g.combo); }
-      else if (!c.jam && c.min < 1.7 && g.inv <= 0) { const tight = c.min < .7, sd = Math.sign(c.x - g.x) || 1, D = g.duo && (c === g.duo.L || c === g.duo.R) ? g.duo : null, duo = D ? ++D.n === 2 : clock - (sd > 0 ? g.sideL : g.sideR) < .3; g[sd > 0 ? 'sideR' : 'sideL'] = duo ? -9 : clock; g.st.near++; gainE(duo ? 30 : tight ? 17 : 11);
+      else if (!c.jam && c.min < 1.7 && g.inv <= 0) { const tight = c.min < .7, sd = Math.sign(c.x - g.x) || 1, D = g.duo && (c === g.duo.L || c === g.duo.R) ? g.duo : null, duo = D ? ++D.n === 2 : clock - (sd > 0 ? g.sideL : g.sideR) < .3; g[sd > 0 ? 'sideR' : 'sideL'] = duo ? -9 : clock; g.st.near++; gainE(duo ? 30 : tight ? 17 : 11, sd);
         if (duo) { act('Trou de souris', D ? DUO.pts : 900, 3, '#fff07a'); bonusT(1); if (D) { big('Au millimètre !'); fovKick = 12; } else slowmo(.35); Snd.play('level', 5); } else { act(tight ? 'Ras la tôle' : 'Frôlé', tight ? 250 : 120, tight ? 2 : 1, tight ? '#ff3dac' : '#29e6ff'); if (tight) bonusT(.3); } Snd.play('near', g.combo, sd * .8); feel(tight ? .3 : .13, tight ? .05 : 0, tight ? 8 : 3.5); lean += sd * (tight ? -.16 : -.07); kickCam(-sd * (tight ? 3.2 : 1.1), 0); if (tight) Snd.play('whoosh', 0, sd * .8); buzz(tight ? 16 : 8); } }
   }
 }
 // Prendre des risques fait gagner du temps, sauf en Story : ni frôlement, ni bonus, ni égout n'y rend du temps, seulement les citernes sous DOGAAN (story = true, #52)
-function bonusT(n, story = false) { const g = G; if (g.coast || g.rush || g.story && !story || g.sw || g.sp) return; g.t += n; const e = $('tPlus'); e.textContent = '+' + sec(n); e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }
+function bonusT(n, story = false) { const g = G; if (g.coast || g.rush || g.story && !story || g.sw || g.sp) return; g.t += n; rechargeVisuelle('chrono', n); const e = $('tPlus'); e.textContent = '+' + sec(n); e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }
 function items(dt, ds) {
   const g = G; for (let i = g.items.length - 1; i >= 0; i--) {
     const o = g.items[i]; if (o.v) { if (!g.hang) o.s += o.v * dt; if (!o.said && o.s - g.s < 230) { o.said = true; o.k === 'hangar' ? big('Camion-fusée !', 'Entre dans la remorque') : big('Tremplin !', 'Monte sur le camion'); Snd.play('horn'); } if (o.s > g.cpS[g.cp] - FORK_L - 230 && !g.fly && !g.hang) { g.items.splice(i, 1); continue; } } const dz = o.s - g.s; if (dz < -8) { g.items.splice(i, 1); continue; } if (!o.w !== !g.wr) continue; // la route et la façade ne se ramassent pas l'une depuis l'autre
@@ -730,7 +750,7 @@ function hud() { if (G.sc) return put('time', Story.time(20, G.sc.late ? 8 : 7))
   if (g.dead) h = Rew.on ? '' : Rew.hint(); document.body.classList.toggle('ko', !!g.dead);
   if (h) $('hint').textContent = tr(h); $('hint').classList.toggle('on', !!h);
 }
-function setMode(m) { if ($('optionsPanel').open) $('optionsPanel').close(); doubleTap.reset(); if (m !== 'run' && m !== 'count') keys.clear(); mode = m; document.body.dataset.mode = m; $('over').hidden = m !== 'over'; $('pause').hidden = m !== 'pause'; $('tuto').hidden = m !== 'tuto'; $('log').hidden = true; $('logBtn').hidden = $('logBtn2').hidden = !Story.log.length; Snd.lvl = m === 'run' || m === 'count' ? 1 : 0; const f = { menu: 'play', over: 'again', pause: 'resume', tuto: 'tutoOk' }[m]; if (f) $(f).focus({ preventScroll: true }); else if (document.activeElement) document.activeElement.blur(); }
+function setMode(m) { if (m !== 'run') RechargeFX.efface(); if ($('optionsPanel').open) $('optionsPanel').close(); doubleTap.reset(); if (m !== 'run' && m !== 'count') keys.clear(); mode = m; document.body.dataset.mode = m; $('over').hidden = m !== 'over'; $('pause').hidden = m !== 'pause'; $('tuto').hidden = m !== 'tuto'; $('log').hidden = true; $('logBtn').hidden = $('logBtn2').hidden = !Story.log.length; Snd.lvl = m === 'run' || m === 'count' ? 1 : 0; const f = { menu: 'play', over: 'again', pause: 'resume', tuto: 'tutoOk' }[m]; if (f) $(f).focus({ preventScroll: true }); else if (document.activeElement) document.activeElement.blur(); }
 let cd = 0;
 function start(daily = false) {
   Snd.init(); const D = daily === true ? dayInfo() : null, rush = daily === 'rush', story = daily === 'story'; if (D) carI = D.car; else if (G.daily || rush || story) carI = myCar(); if (!D && !S.cars.includes(CARS[carI].id)) return; newGame(false, D, rush, story); if (!D) seed = Math.random() * 1000; zc.init = false; Snd.zone = 0; last.fk = false; Snd.startRun(); lag = lean = wheelie = sq = sqv = 0; $('word').classList.remove('go'); $('banked').classList.remove('go'); camX = 0; keys.clear(); boosters.clear(); touch.id = null; trauma = 0; sway = swv = camV = 0; Snd.moto = moto(); $('tag').hidden = !moto() && !story; $('tag').textContent = tr('Moto ×2'); delete last.tag; $('hud').classList.toggle('story', story); Story.leave(); Rew.reset(); if (story) Story.start(); $('dog').hidden = rush; $('whl').hidden = !moto(); kx = kvx = ky = kvy = sloT = shotK = 0; duoF = 1; lastSlo = lastBoom = lastPow = serieT = clock - 9; $('pops').replaceChildren(); $('big').classList.remove('go'); setMode('count'); cd = 3.2; cdN = 4; buildPath(); hud();
@@ -932,7 +952,7 @@ function tick(raw, now = performance.now()) {
   Snd.power(mode === 'run' && G.dg > 0 && !Rew.on, G.dog > 0);
   if (Snd.sons?.['avant-choc']) Snd.avantChoc(dangerSonore());
   if (mode === 'run' || mode === 'count') { hud(); Snd.drive(G.v, G.boost || G.pw.hyper > 0, !G.dead && !Rew.on && G.sc?.st !== 'hit', G.skid || 0, G.y > .5); }
-  draw(raw); Tuto.check();
+  draw(raw); if (mode === 'run' && !G.dead && !Rew.on && !G.sc) RechargeFX.affiche(now, origineRecharge, {reduit:S.calm, leger:HEAVY()}); else RechargeFX.efface(); Tuto.check();
 }
 addEventListener('resize', () => GFX.r && fit());
 (async () => {
