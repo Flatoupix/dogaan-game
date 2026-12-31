@@ -1,6 +1,27 @@
 // Les textes français servent de clés. Traduire seulement à l'affichage, jamais dans la partie ou la sauvegarde.
 'use strict';
 const EN = {
+  "Défis": "Challenges",
+  "Au millimètre": "Close call",
+  "Frôle les véhicules sans les toucher": "Near-miss vehicles without contact",
+  "Frôlements": "Near misses",
+  "Enchaînement": "On a roll",
+  "Enchaîne les frôlements avant la fin du combo": "Chain near misses before the combo expires",
+  "Multiplicateur": "Multiplier",
+  "Interfile": "Lane splitting",
+  "Faufile-toi entre les véhicules à moto": "Weave between vehicles on a motorcycle",
+  "Plein gaz": "Flat out",
+  "Active les paliers de turbo et dose la réserve": "Use the turbo levels and manage the reserve",
+  "Pointe (km/h)": "Top speed (km/h)",
+  "Carnage": "Carnage",
+  "DOGAAN est prêt : utilise-le pour pulvériser le trafic": "DOGAAN is ready: use it to smash traffic",
+  "Véhicules pulvérisés": "Vehicles smashed",
+  "{n} étoiles": "{n} stars",
+  "Défi abandonné": "Challenge abandoned",
+  "Défi réussi": "Challenge complete",
+  "Objectif non atteint": "Objective not reached",
+  "Trois étoiles, trois objectifs. Améliore ton record pour gagner des éclats une seule fois.": "Three stars, three goals. Improve your record to earn shards once.",
+
   "Sur deux roues !": "On two wheels!",
   "Deux roues": "Two wheels",
   "Deux contre-braquages francs et rapides à bonne vitesse lèvent deux roues. Frôler rapporte davantage, mais un contact est dangereux.": "Two committed, quick steering reversals at speed lift two wheels. Close shaves pay more, but contact is dangerous.",
