@@ -16,3 +16,6 @@ Montages mono à 24 kHz, garde de 120 ms entre les extraits. Plages repérées d
 - [EwanPenman11 — Turbo Spooling and Blow Off.WAV](https://freesound.org/people/EwanPenman11/sounds/659544/), deux segments du passage d'une voiture turbo, mélangés avec les souffles d'air comprimé ; trois paliers sans note musicale.
 - [kyles — truck horn blasts aggressive.flac](https://freesound.org/people/kyles/sounds/637920/), deux coups de klaxon courts.
 Toutes ces pages indiquaient CC0 le 31/12/2026 ; utilisation des préécoutes HQ, pas d'appel réseau dans le jeu.
+
+## DOGAAN : déflagration d'activation
+Montage original à partir des deux explosions de la banque `citernes.mp3` ci-dessus (morganpurkis, tommccann / squareal, CC0), filtrage grave, bruit de pression amorti et transitoire court. Un seul effet mono de 1,35 s, aucun élément musical ; niveau de crête décodé inférieur à -2 dBFS.

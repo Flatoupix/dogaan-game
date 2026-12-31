@@ -87,7 +87,7 @@ const Snd = {
     };
     this.chargementSons = Promise.allSettled([
       ...(VICTORY_FILE ? [charge(VICTORY_FILE).then(b => { son.victory = { b, plages:[[0, Math.min(3,b.duration)]], dernier:-1 }; })] : []),
-      ...['accrochages', 'pneus', 'avant-choc', 'crash', 'camions', 'citernes', 'secondaires', 'klaxons', 'turbo-1', 'turbo-2', 'turbo-3'].map(async nom => {
+      ...['accrochages', 'pneus', 'avant-choc', 'crash', 'camions', 'citernes', 'secondaires', 'klaxons', 'turbo-1', 'turbo-2', 'turbo-3', 'dogaan-impact'].map(async nom => {
         const [b, plages] = await Promise.all([charge(nom + '.mp3'), fetch(SONS + nom + '.json').then(r => { if (!r.ok) throw new Error(nom); return r.json(); })]);
         if (!Array.isArray(plages) || !plages.length || plages.some(p => !Array.isArray(p) || p.length !== 2 || !Number.isFinite(p[0]) || !Number.isFinite(p[1]) || p[0] < 0 || p[1] <= 0 || p[0] + p[1] > b.duration + .02)) throw new Error(nom);
         son[nom] = { b, plages, dernier: -1 };
@@ -264,6 +264,11 @@ const Snd = {
     if (n === 'truck') {
       if (this.effetEnregistre('camions', 'camions', 3, F, .75, .94 + Math.random() * .1)) return;
       n = 'boom'; // à défaut, le choc réel validé, pas un bruit métallique inventé
+    }
+    if (n === 'dogaan-impact') {
+      // Un seul choc à l'activation, à part des collisions et du son de Fureur.
+      if (this.effetEnregistre('dogaan-impact', 'dogaan-impact', 1, F, 1, 1, true)) return;
+      this.play('tank'); this.play('fury'); return; // secours si le fichier n'est pas encore chargé
     }
     if (n === 'tank' && this.effetEnregistre('citernes', 'citernes', 2, F, .92, .99)) return;
     if (n === 'pow' && this.effetEnregistre('secondaires', 'secondaires', 2, F, .40, .9 + Math.random() * .18)) return;
