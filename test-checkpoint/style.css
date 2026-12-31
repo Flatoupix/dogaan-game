@@ -596,11 +596,11 @@ body.capture-clean :is(#hud,#boost,#dog,#rew,#slo,#whl,#pauseBtn){visibility:hid
 /* Interrupteurs HUD : deux carrés inversés, maquette validée. */
 .hudVisibilityTitle{margin:0;padding:10px 10px 2px;font:900 italic 13px/1.2 "Exo 2",system-ui,sans-serif;text-transform:uppercase;letter-spacing:.025em;color:#f8f7f3}
 .discoveryButtons{display:grid;grid-template-columns:minmax(0,1fr);padding:0 8px 4px;border-bottom:1px solid #ffffff26}
-.discoveryButtons button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;width:100%;font-size:15px;font-weight:700;line-height:1.2;border:0;background:transparent;color:#e84a34;padding:0 10px 0 2px;text-align:left;overflow-wrap:anywhere}
-.discoveryButtons button::after{content:'';flex:0 0 48px;width:48px;height:24px;background:linear-gradient(90deg,#e84a34 50%,#f8f7f3 50%)}
-.discoveryButtons button[aria-pressed=true]{color:#f8f7f3}
-.discoveryButtons button[aria-pressed=true]::after{background:linear-gradient(90deg,#f8f7f3 50%,#e84a34 50%)}
-.discoveryButtons button:disabled{opacity:.55;cursor:not-allowed}
+.discoveryButtons button{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;width:100%;font-size:15px;font-weight:700;line-height:1.2;border:0;background:transparent;color:#f8f7f3;padding:0 10px 0 2px;text-align:left;overflow-wrap:anywhere}
+.discoveryButtons button::after{content:'';flex:0 0 48px;width:48px;height:24px;background:linear-gradient(90deg,#f8f7f3 50%,#e84a34 50%)}
+.discoveryButtons button[aria-pressed=true]{color:#e84a34}
+.discoveryButtons button[aria-pressed=true]::after{background:linear-gradient(90deg,#e84a34 50%,#f8f7f3 50%)}
+.discoveryButtons button:disabled{opacity:1;cursor:not-allowed}
 body.hide-discovery-boost #boost, body.hide-discovery-slo #slo,body.hide-discovery-rew #rew,body.hide-discovery-whl #whl,body.hide-discovery-dog #dog{display:none!important}
 
 /* Préparation courte : pas de changement de taille ni de clignotement de l'écran. */

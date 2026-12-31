@@ -134,8 +134,8 @@ void main(){
         if(y<.32 || (z>2.17 && (abs(y-.51)<.009 || abs(y-.782)<.009))) paint=ink;
       } else paint=ink;
     }
-    // Fureur ou DOGAAN (couleur d'instance rouge) : carrosserie orange, bandes noires ; feux et jantes gardent leur couleur
-    if(vI.g<.5 && vK.z>1.5 && vK.z<7.5) paint=paint==paper?accent:ink;
+    // Fureur ou DOGAAN (couleur d'instance rouge) : carrosserie orange, bandes blanches ; feux et jantes gardent leur couleur
+    if(vI.g<.5 && vK.z>1.5 && vK.z<7.5) paint=paint==paper?accent:paint==accent?paper:ink;
   } else if(uInk>.65) paint=accent;
   else if(uInk>.55) paint=uInk<.595 && vK.y<.5?ink:e>.2?accent:paper;
   else if(uInk>.53) paint=dot(normalize(vSn),vec3(-.6,.7,.4))>-.25?paper:ink;
