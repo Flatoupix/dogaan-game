@@ -645,6 +645,15 @@ function shotCam(rdt, por) {
 }
 // Façade : un seul mouvement continu. La caméra part de la vue de course, s'écarte un peu côté route pendant la bascule, se colle au pare-chocs arrière sur le mur, puis recule pour montrer le saut.
 // Tout dépend de la place dans le passage (k, t) : ni coupe ni à-coup, et le rembobinage la repasse à l'envers. Effets réduits : plus loin, sans écart, vue presque droite.
+// Caméra turbo : une distance graduée, sans modifier la conduite ni sacrifier la route devant le capot.
+const TURBO_CAM = [0, .10, .20, .50];
+let turboCam = 0;
+function zoomTurboCam(g, rdt, bloque) {
+  const cible = bloque ? 0 : TURBO_CAM[clamp(g.boostActif || 0, 0, 3)] || 0;
+  turboCam += (cible - turboCam) * (1 - Math.exp(-Math.max(0, rdt) * (cible > turboCam ? 5 : 6)));
+  if (turboCam < .001) turboCam = 0;
+  return turboCam;
+}
 let wallK = 0; const wallLast = { r: 0, o: 0, h: 0, z: 0, f: 0, x: 0, y: 0, side: 0 };
 function wallCam(rdt, por, wr, back, hgt) {
   const w = G.wr, soft = S.calm, L = wallLast, ease = u => { u = clamp(u, 0, 1); return u * u * u * (u * (6 * u - 15) + 10); };
@@ -718,6 +727,7 @@ function draw(rdt) {
   flyK += ((g.fly ? 1 : 0) - flyK) * (1 - Math.exp(-rdt * (g.fly ? 5 : 3))); // en plein vol, la caméra monte avec la voiture
   const bx = camX + (wr ? g.wr.q * (g.wr.out ? WALL.land : WALL.mid) * .86 : 0), by = wr ? wr.y : g.y; // la caméra de course reste dans le repère de la route
   { const h = Math.min(rdt, .033); camV += ((g.x * .86 - camX) * 170 - camV * 21) * h; camX += camV * h; const w = lerp(4.4, car.moto ? .7 : 2.3, por); camX = clamp(camX, g.x * .86 - w, g.x * .86 + w); } // la caméra a sa propre masse
+  const turboVue = zoomTurboCam(g, rdt, S.calm || mode !== 'run' || g.demo || car.moto || g.dead || g.y > .1 || g.fly || g.wr || g.sp || g.hang || g.duo || g.sc || g.dg > 0 || Rew.on || wallK > .01 || shotK > .01);
   if (g.demo) { menuT += rdt; const wide = innerWidth >= 900 || innerHeight < 480, a = .5 + Math.sin(menuT * .35) * .28; camera.fov = lerp(48, 58, por); let D = por ? 10.6 : 7.2, ox = 1.7, ly = .85; const cy = 1.9 + por * .5;
     if (!wide) { // le véhicule tient entre l'en-tête et les boutons, quelle que soit leur hauteur : on recule s'il manque de place, puis on vise pour le centrer
       const top = $('menu').firstElementChild.getBoundingClientRect().bottom, h = Math.max(60, document.querySelector('.deck').getBoundingClientRect().top - top), f = Math.tan(camera.fov * Math.PI / 360); ox = 0; D = clamp(1.9 * innerHeight / h, D, 26);
@@ -725,7 +735,9 @@ function draw(rdt) {
     camera.position.set(Math.sin(a) * D, cy, Math.cos(a) * D); camera.lookAt(ox * Math.cos(a), ly, -ox * Math.sin(a)); U.uRoll.value = 0; }
   else {
     const tf = lerp(63, 76, por) + clamp((g.v - 70) * .27, -4, 24) * (S.calm ? .5 : 1) + fovKick * calm(); camera.fov += (clamp(tf, 45, 108) - camera.fov) * (1 - Math.exp(-rdt * 7));
-    const back = lerp(6.7, 8.1, por) - (fast ? .9 : 0) + lag, hgt = lerp(2.75, 3.7, por); intro = mode === 'count' ? Math.pow(clamp(cd / 3.2, 0, 1), 1.6) : intro * Math.exp(-rdt * 6); camera.position.set(bx + intro * 4.6 + Math.sin(T * 1.7) * .5 * sh + kx * calm(), hgt + by * (.62 + .36 * flyK) + Math.sin(T * 2.3) * .35 * sh + ky * calm() + Math.sin(T * .9) * .012 * sv - intro * 2, back - intro * 3.2); spK += ((g.sp ? 1 : 0) - spK) * (1 - Math.exp(-rdt * 4)); camera.position.y += spK * 1.7; camera.position.z += spK * 1.2; camera.lookAt(bx * .97 + g.steer * .02, lerp(1.35, .85, por) + by * .7, -13);
+    const baseBack = lerp(6.7, 8.1, por) - (fast ? .9 : 0), hgt = lerp(2.75, 3.7, por);
+    // Laisser la caméra au-dessus du toit, avec une distance minimale au pare-chocs ; l'objectif grand-angle et le point de fuite ne changent pas.
+    const back = Math.max(lerp(4.35, 5.25, por), baseBack / (1 + turboVue)) + lag; intro = mode === 'count' ? Math.pow(clamp(cd / 3.2, 0, 1), 1.6) : intro * Math.exp(-rdt * 6); camera.position.set(bx + intro * 4.6 + Math.sin(T * 1.7) * .5 * sh + kx * calm(), hgt + by * (.62 + .36 * flyK) + Math.sin(T * 2.3) * .35 * sh + ky * calm() + Math.sin(T * .9) * .012 * sv - intro * 2, back - intro * 3.2); spK += ((g.sp ? 1 : 0) - spK) * (1 - Math.exp(-rdt * 4)); camera.position.y += spK * 1.7; camera.position.z += spK * 1.2; camera.lookAt(bx * .97 + g.steer * .02, lerp(1.35, .85, por) + by * .7, -13);
     const cr = lean * .12 + clamp(-g.steer * .0028 - curve(g.s) * 22, -.11, .11) * calm() + Math.sin(T * 1.1) * .05 * sh + kx * .11 * calm(); camera.rotateZ(cr); U.uRoll.value = cr;
     shotCam(rdt, por); wallCam(rdt, por, wr, back, hgt); Story.cam(por);
   }
