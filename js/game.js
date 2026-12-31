@@ -62,14 +62,27 @@ function newGame(demo, D = null, rush = false, story = false) {
   $('fork').classList.remove('on'); if (demo) { for (const q of [-1, 1]) portals[q].visible = signs[q].visible = false; $('jam').classList.remove('on'); } else if (rush) setupRush(); else if (G.defi) sectionDefi(D); else section(G.s, 60);
 }
 // Epreuve sans portes ni raccourcis ; le trafic déterministe conserve une voie libre.
-let defiChrono = 0;
+let defiChrono = 0, defiRewindBest = 0;
+const defiStats = () => ({ ...G.st, rewBest:Math.floor(defiRewindBest + 1e-6) });
 function sectionDefi(D) {
-  const e=Defis.get(D.defi),g=G; g.cpS[0]=100000; g.t=defiChrono=e.duree; g.energy=100;
+  const e=Defis.get(D.defi),g=G; g.cpS[0]=100000; g.t=defiChrono=e.duree; g.energy=100; defiRewindBest=0;
+  if(e.minV)g.v=e.minV;
   g.Rt=rng(g.seed); g.Ri=rng(g.seed ^ 0x5bd1e995); g.opt={[-1]:{z:g.z,risk:false},1:{z:g.z,risk:false}};
   g.nextItem=g.nextPow=g.nextRamp=g.nextPad=Infinity; g.liftS=0;
   if(e.id==='dogaan') g.dog=100;
-  for(let d=110;d<450;d+=e.id==='boost'?110:55) row(g.s+d);
-  g.nextRow=e.id==='boost'?110:55;
+  if(e.id==='fury') g.fury=5; // apprentissage : quelques frôlements suffisent à déclencher la vraie Fureur
+  if(e.id==='wall') wallRoll(g.s,g.seed);
+  if(e.id==='magnet') {
+    for(let d=90;d<1300;d+=430){
+      g.items.push({k:'pow',id:'magnet',s:g.s+d,x:0,y:1.7});
+      for(let i=0;i<18;i++)g.items.push({k:'orb',s:g.s+d+35+i*12,x:Math.sin(i*.65)*3.2,y:.8});
+    }
+  }
+  if(e.id==='shield') for(let d=95;d<1800;d+=400)g.items.push({k:'pow',id:'shield',s:g.s+d,x:0,y:1.7});
+  if(e.id==='space') { enterSpace(); return; }
+  const spacing=e.espacement||55;
+  for(let d=110;d<450;d+=spacing) row(g.s+d);
+  g.nextRow=spacing;
 }
 // Un tronçon va d'une porte à la suivante. Son contenu ne dépend que de la graine et de la route choisie.
 function section(base, first = 0) {
@@ -278,8 +291,8 @@ function hangar(dt) {
   if (h.t > 2.1) { h.o.v = TRAFFIC_V; g.hang = null; g.thr = 1; g.y = .6; g.vy = 26; g.fly = { x: g.x, v: 165, s: 0, space: true }; g.st.jumps++; act('Mise à feu', 1000, 3, '#ffae3a'); big('Mise à feu !'); Snd.play('fury'); Snd.slam(1.2, 300); feel(1, .08, 22); lag = 2.4; wheelie = 1.6; buzz([40, 20, 120]); }
 }
 function enterSpace() {
-  const g = G, L = 2700, s0 = g.s, r = rng(g.seed ^ Math.imul(g.cp + 9, 0x165667B1) ^ g.path); detour(L); g.sp = { s0, end: s0 + L, z: g.z }; g.z = 7; g.y = 0; g.vy = 0; g.inv = 1.5; S.sp = (S.sp || 0) + 1; if (g.story) Story.enterSpace(); save(); setPortal(-1, g.sp.z, false, 'Retour', 'Vers la route');
-  feel(.6, .05, 18); Snd.play('power'); big('Astéroïdes !', 'Esquive, chrono arrêté');
+  const g = G, L = 2700, s0 = g.s, r = rng(g.seed ^ Math.imul(g.cp + 9, 0x165667B1) ^ g.path); detour(L); g.sp = { s0, end: s0 + L, z: g.z }; g.z = 7; g.y = 0; g.vy = 0; g.inv = 1.5; if (!g.defi) { S.sp = (S.sp || 0) + 1; if (g.story) Story.enterSpace(); save(); } setPortal(-1, g.sp.z, false, 'Retour', 'Vers la route');
+  feel(.6, .05, 18); Snd.play('power'); big('Astéroïdes !', g.defi ? 'Suis les éclats et évite les astéroïdes' : 'Esquive, chrono arrêté');
   // Un couloir libre serpente dans le champ, les éclats le dessinent
   let px = 0; for (let s = s0 + 230 * SPD(), i = 0; s < g.sp.end - 130; s += (78 + r() * 16) * SPD(), i++) { const p0 = px; px = clamp(px + (r() - .5) * 10, -6, 6); const n = i < 3 ? 2 : r() < .5 ? 4 : 3;
     for (let k = 0; k < n; k++) { const R = 1.3 + r() * r() * 2.9, side = k % 2 ? 1 : -1, x = px + side * (R * .85 + 2.5 + Math.floor(k / 2) * (3.6 + r() * 2)); if (Math.abs(x) > 12) continue; g.cars.push({ s: s + (r() - .5) * 22, x, l: 0, k: 'rock', R, w: R * 1.55, len: R * 1.5, c: r() < .5 ? ZONES[7].neon : ZONES[7].neon2, rd: r() * 9, dx: side * r() * 1.4, v: 0, done: false, move: 0 }); }
@@ -309,7 +322,7 @@ function sewer() {
 }
 let holeS = -1e9, flyK = 0, spK = 0;
 const secLen = i => 1500 + Math.min(i, 10) * 110;
-const moto = () => !!CARS[carI].moto, halfW = () => CARS[carI].moto ? .46 : .92; // la moto se faufile
+const moto = () => !!CARS[carI].moto, halfW = () => CARS[carI].moto ? .46 : DeuxRoues.halfWidth(G.deuxRoues); // la moto se faufile
 // Story : améliorations du pilote, achetées entre les courses. cost = prix de chaque palier ; val = effet affiché pour un palier donné.
 const GOAL = 20; // checkpoint à atteindre en Story ; sa scène, le frein, est dans js/histoire.js
 const UPS = {
@@ -419,8 +432,8 @@ function wreckStep(d) { // l'épave se plie, retombe et finit en travers, moteur
 function crash(c) {
   if (c.jam && (G.rush || G.dg > 0 || G.J?.wall)) return blast(c);
   if (G.pw.hyper > 0 || G.pw.shield || moto() && G.boostT > 0 && c.k === 'bike') {
-    if (!(G.pw.hyper > 0) && G.pw.shield) { G.pw.shield = false; G.inv = 1; pop('Bouclier brisé', LOSS); }
-    G.st.smash++; G.smashRow++; if (G.pw.hyper > 0 && !(G.dg > 0) && G.hx < 2.5) { G.pw.hyper += .35; G.hx += .35; } act(G.smashRow > 2 ? 'Carnage' : 'Pulvérisé', 200 + Math.min(G.smashRow, 10) * 60, 1, '#fff07a'); shatter(c); return;
+    if (!(G.pw.hyper > 0) && G.pw.shield) { G.pw.shield = false; G.inv = 1; if(G.defi)G.st.shieldBlocks=(G.st.shieldBlocks||0)+1; pop('Bouclier brisé', LOSS); }
+    G.st.smash++; if(G.defi && G.pw.hyper>0 && !G.dg)G.st.furySmash=(G.st.furySmash||0)+1; G.smashRow++; if (G.pw.hyper > 0 && !(G.dg > 0) && G.hx < 2.5) { G.pw.hyper += .35; G.hx += .35; } act(G.smashRow > 2 ? 'Carnage' : 'Pulvérisé', 200 + Math.min(G.smashRow, 10) * 60, 1, '#fff07a'); shatter(c); return;
   }
   if (RAM.keep[c.k] && !DeuxRoues.active(G.deuxRoues) && (ramReady() || !moto() && G.boostT > 0 && c.k === 'bike')) return ram(c);
   G.deuxRoues = DeuxRoues.fresh(); const hard = G.v >= WRECK.v; if (!hard) ono('ドガァン', c.x, 2.2, -4, 1.4); launch(c, 1); if (hard) wreck(c); else G.v = Math.max(42, G.v * .42); Turbo.coupe(G); G.spin = (Math.random() < .5 ? -1 : 1) * .9; lose();
@@ -579,16 +592,20 @@ function step(dt) {
   const avantTurbo = g.boostActif || 0, niveauTurbo = live ? Turbo.avance(g, dt, hyper) : 0;
   if (niveauTurbo && niveauTurbo !== avantTurbo) { if (niveauTurbo > avantTurbo) impulsionTurbo(niveauTurbo); Snd.play('boost', niveauTurbo); feel(.25 + .08 * niveauTurbo, 0, 9 + niveauTurbo * 3); lag = 1.7; wheelie = 1; sqv -= 4; Snd.slam(.45, 500); buzz(12 + niveauTurbo * 6); kickCam(0, 2 + niveauTurbo); }
   g.boostActif = niveauTurbo;
+  if(g.defi && niveauTurbo && !g.dead)g.st.boostSec=(g.st.boostSec||0)+dt;
   dogaanStep(dt);
   g.boost = g.boostT > 0; g.pad = Math.max(0, g.pad - dt); g.pw.hyper = Math.max(0, g.pw.hyper - dt); g.pw.magnet = Math.max(0, g.pw.magnet - dt); if (hyper && g.pw.hyper <= 0) { g.inv = .8; g.fury = g.combo + g.furyN; g.hx = 0; }
   wheelieStep(dt, live);
+  if(g.defi && live && !g.dead && g.wa>.6)g.st.wheelieSec=(g.st.wheelieSec||0)+dt;
   // Vitesse
   let vt = g.demo ? 34 : baseV(g.cp) + (g.boost ? Turbo.vitesse(niveauTurbo, hyper) : 0) + (g.pad > 0 ? 24 : 0) + (hyper ? 40 : 0) + (g.dg > 0 ? DOGAAN.v : 0) + (g.sp ? 58 : 0) + g.wa * WHEELIE.v; const rushV = g.J?.wall && g.J.st < 3; if (rushV) vt = Math.max(vt, baseV(g.cp) + WALL.v); else if (!g.sp && !g.wr) vt = Math.min(vt, baseV(g.cp) + WALL.v); if (g.coast) vt = 0; // du tremplin au bout du bouchon : la plus grande vitesse du jeu, et l'élan reste
+  if(g.defi && Defis.get(g.defi).minV && !g.coast)vt=Math.max(vt,Defis.get(g.defi).minV);
   g.v += (vt - g.v) * (1 - Math.exp(-dt * (g.coast ? .62 : vt > g.v ? (g.boost || hyper || g.pad > 0 || g.wh > 0 || rushV ? 2.6 : 1.15) * (1 + lvl('a') * UPS.a.step) : 1.3)));
   // Direction
   const dir2 = live ? (kRight()?1:0)-(kLeft()?1:0) : 0, d2=g.deuxRoues;
   const eligible2=DeuxRoues.allowed(g, live, car.moto) && gateS()-g.s>forkL()+60 && !g.J?.wall;
   if (DeuxRoues.step(d2, dt, DeuxRoues.intent(d2, dir2, live && touch.id!==null ? g.tx : null), g.vx, eligible2, niveauTurbo, !live || car.moto || !!(g.dead || g.sc || g.wr || g.sw || g.sp || g.hang || g.fly || g.coast || g.y>.1))) { pop('Sur deux roues !', '#ff9d29'); Snd.play('whoosh'); buzz(18); }
+  if(g.defi && live && !g.dead && DeuxRoues.active(d2) && !d2.retour)g.st.twoWheelSec=(g.st.twoWheelSec||0)+dt;
   const grip = car.grip * (1 - WHEELIE.grip * g.wa) * DeuxRoues.grip(d2), k = curve(g.s), push = -k * (g.v / SPD()) ** 2 * (car.moto ? .08 + .06 * g.wa : .2) * (g.wr ? 0 : g.y > .1 ? .2 : 1), dir = live ? (kRight() ? 1 : 0) - (kLeft() ? 1 : 0) : 0, x0 = g.x;
   if (touch.id !== null && live && !dir) { g.tx = clamp(g.tx + push * .45 * dt, -8.3, 8.3); const lim = 34 * grip, [p, a] = car.moto ? [11 - 4 * g.wa, 44] : [8.2, 15]; g.vx += (clamp((g.tx - g.x) * p * grip, -lim, lim) - g.vx) * (1 - Math.exp(-dt * a * grip)); } // moto : amortissement critique, elle se pose sur le doigt sans le dépasser
   else { const [turn, back, stop] = car.moto ? [10, 18, 24] : [7, 9.5, 9]; g.vx += (dir * 23 * grip - g.vx) * (1 - Math.exp(-dt * (dir ? dir * g.vx < 0 ? back : turn : stop) * grip)); g.x += push * dt; g.tx = g.x; }
@@ -609,7 +626,7 @@ function step(dt) {
   if (g.demo) { buildPath(); return; }
   if (!live) { buildPath(); traffic(dt, 0); return; }
   if (g.story) Story.tick(dt);
-  g.st.dist = g.s - 40; g.st.top = Math.max(g.st.top, displaySpeed(g.v)); g.st.clean = Math.max(g.st.clean, g.s - g.cleanS); g.score += ds * g.mult * (g.boost || hyper ? 2 : 1) * PF();
+  if(g.defi && Rew.slo && !g.dead)g.st.slowMeters=(g.st.slowMeters||0)+Math.max(0,ds); g.st.dist = g.s - 40; g.st.top = Math.max(g.st.top, displaySpeed(g.v)); g.st.clean = Math.max(g.st.clean, g.s - g.cleanS); g.score += ds * g.mult * (g.boost || hyper ? 2 : 1) * PF();
   if (g.comboT > 0 && (g.comboT -= dt) <= 0) bank(); if ((g.chainT -= dt) <= 0) g.chain = 0;
   // Chrono : à zéro la voiture roule encore sur son élan, un checkpoint peut tout sauver
   if (!g.defi && !g.sw && !g.sp && !g.hang && !g.fly) g.t -= dt; if (g.t <= 0) { g.t = 0; if (g.rush) return over(); if (!g.coast) { g.coast = true; if (g.story && Story.act() === 3) Snd.play('flat'); big('Panne sèche', 'Atteins le checkpoint sur l\'élan'); } if (g.v < 16) return over(); }
@@ -624,7 +641,7 @@ function step(dt) {
     if (ext) { lastSlo = -9; slowmo(.7); Snd.play('fury'); Snd.slam(1, 300); feel(.6, .09, 18); buzz([40, 30, 120]); } else if (clean) Snd.play('level', Math.min(8, 2 + g.perf)); if (g.story) Story.pass(g.cp); }
   if (!g.defi && !g.daily && !g.rush && !g.story && !g.rec && S.best > 0 && g.score > S.best) { g.rec = true; big('Nouveau record !'); Snd.play('buy'); }
   // Apparition du trafic, en distance relative
-  if (!g.sw && !g.sp) { g.nextRow -= (g.v - TRAFFIC_V) * dt; if (g.nextRow <= 0) { row(g.s + 465); g.nextRow = g.defi ? (g.defi === 'boost' ? 110 : 55) : gap(); } if (!g.defi) { jam(); spawnItems(); } }
+  if (!g.sw && !g.sp) { g.nextRow -= (g.v - TRAFFIC_V) * dt; if (g.nextRow <= 0) { row(g.s + 465); g.nextRow = g.defi ? (Defis.get(g.defi).espacement || 55) : gap(); } if (!g.defi) { jam(); spawnItems(); } else if (g.defi==='wall') jam(); }
   traffic(dt, ds); if (mode === 'run' && !g.dead) { items(dt, ds); Rew.rec(dt); } buildPath();
 }
 function traffic(dt, ds) {
@@ -660,7 +677,7 @@ function items(dt, ds) {
     if (o.k === 'orb') {
       if ((g.pw.magnet > 0 || g.pw.hyper > 0) && dz < 46 && (!g.side || o.x * g.side > 0)) { const f = 1 - Math.exp(-dt * 9); o.x += (g.x - o.x) * f; o.y += (g.y + .8 - o.y) * f; o.s += (g.s - o.s) * f * .35; }
       if (g.story && dz < 46 && Math.abs(o.x - g.x) < magnetR(lvl('m')) && (!g.side || o.x * g.side > 0)) { const f = 1 - Math.exp(-dt * 9); o.x += (g.x - o.x) * f; o.y += (g.y + .8 - o.y) * f; }
-      if (Math.abs(dz) < 2.6 + ds && Math.abs(o.x - g.x) < 1.75 && Math.abs(o.y - g.y - .7) < 1.9) { g.items.splice(i, 1); const rk = g.risk ? 2 : 1; g.st.orbs += rk; if (g.comboT > 0) g.pool += 25 * PF(); else g.score += 25 * PF(); gainE(2.6); if (o.w) { fovKick = Math.max(fovKick, 7); sqv += 1.5; } g.chain = g.chainT > 0 ? g.chain + 1 : 0; g.chainT = .7; if (g.comboT > 0) g.comboT = Math.min(g.comboM, g.comboT + .3); Snd.play('orb', g.chain); }
+      if (Math.abs(dz) < 2.6 + ds && Math.abs(o.x - g.x) < 1.75 && Math.abs(o.y - g.y - .7) < 1.9) { g.items.splice(i, 1); const rk = g.risk ? 2 : 1; g.st.orbs += rk; if(g.defi){if(o.w)g.st.wallOrbs=(g.st.wallOrbs||0)+1;if(g.sp)g.st.spaceOrbs=(g.st.spaceOrbs||0)+1;if(g.pw.magnet>0)g.st.magnetOrbs=(g.st.magnetOrbs||0)+1;} if (g.comboT > 0) g.pool += 25 * PF(); else g.score += 25 * PF(); gainE(2.6); if (o.w) { fovKick = Math.max(fovKick, 7); sqv += 1.5; } g.chain = g.chainT > 0 ? g.chain + 1 : 0; g.chainT = .7; if (g.comboT > 0) g.comboT = Math.min(g.comboM, g.comboT + .3); Snd.play('orb', g.chain); }
     } else if (o.k === 'pow') { if (Math.abs(dz) < 2.8 + ds && Math.abs(o.x - g.x) < 2.3 && g.y < 3) { g.items.splice(i, 1); power(o.id); } }
     else if (o.k === 'lift') { if (!g.fly && dz < 6 && dz > -5 && Math.abs(o.x - g.x) < 3.1 && g.y < .6) takeOff(o); }
     else if (!o.hit && dz < 3 && dz > -4 && Math.abs(o.x - g.x) < 2.7 && g.y < .4) { o.hit = true;
@@ -725,6 +742,10 @@ function draw(rdt) {
   const g = G, car = CARS[carI], t = clock, hyper = g.pw.hyper > 0, fast = g.boost || hyper || g.pad > 0; DUR.t += rdt;
   for (const k in P) P[k].begin(); for (const p of carPools) p.begin();
   U.uSp.value = g.sp ? 1 : 0; for (const m of world) m.visible = !g.sw && !g.sp; tunnel.visible = !!g.sw;
+  const sdGate = g.sw ? (g.sw.room === 2 ? g.sw.end : g.sw.gate) - g.s : 1e5;
+  tunnelCap.visible = !!g.sw && sdGate >= 0 && sdGate < 488;
+  if (tunnelCap.visible) { tunnelCap.position.set(g.sw.room===2 ? 0 : -U.uFk.value.w,4.75,-sdGate-.18); tunnelCap.scale.x=g.sw.room===2 ? 21.3 : 37.3; }
+
   // Décor calculé depuis la distance : identique d'une image à l'autre, rien à stocker
   const each = (sp, n0, f) => { if (!g.sw && !g.sp) for (let i = Math.floor((g.s - 14) / sp); i * sp < g.s + 495; i++) f(i, g.s - i * sp, ZN()); };
   const W = g.wall, onWall = (q, z) => W && q === W.q && g.s - z > W.a - 15 && g.s - z < W.b + 15;
@@ -734,10 +755,10 @@ function draw(rdt) {
     if (Z.props === 'palm') for (const w of g.sc ? [-1] : [-1, 1]) if (i % 2 === 0) P.palm.add(w * (17.5 + h * 3), -.2, z, -w, 1 + h2 * .35, 1, 0, h2 * .8, 0, Z.neon2);
     if (Z.props === 'tower') for (const w of [-1, 1]) { const r = hash(i * 2 + w * 31), r2 = hash(i * 3 + w * 57); P.tower.add(w * (24 + r * 9), -.3, z, 9 + r2 * 8, 18 + r * r * 85, 13, 0, 0, 0, r2 > .5 ? Z.neon : Z.neon2, r); if (i % 2) P.tower.add(w * (52 + r2 * 36), -.3, z, 17, 40 + r2 * 95, 17, 0, 0, 0, Z.neon2, r2); }
     if (Z.props === 'crystal') { P.crystal.add(q * (18 + h * 16), -.3, z, 1 + h2 * .9, .8 + h * 1.5, 1 + h2 * .9, 0, h * 6, 0, h2 > .5 ? Z.neon : Z.neon2); }
-    if (Z.props === 'ring') { const [y, sx, sy] = ringPose(forkW(-z)); P.ring.add(0, y, z, sx, sy, 1, 0, 0, i * .12 + t * .15, i % 3 ? Z.neon : Z.neon2); } });
+    if (Z.props === 'ring' && -z + 2.2 < gateS() - g.s) { const [y, sx, sy] = ringPose(forkW(-z)); P.ring.add(0, y, z, sx, sy, 1, 0, 0, i * .12 + t * .15, i % 3 ? Z.neon : Z.neon2); } });
   if (W) { P.side.add(0, 0, g.s - W.a, W.q, 1, 1, 0, 0, 0, RED); for (let s = W.a + 10, i = 0; s < W.b; s += 30, i++) { const l = Math.min(30, W.b - s), h = hash(i + W.a), z = g.s - s - l / 2; if (z < 40 && z > -495) P.tower.add(W.q * (WALL.x + 6), -.3, z, 12, 24 + h * 26, l - .4, 0, 0, 0, WHITE, h); } } // immeubles jointifs, au ras du trottoir
   each(210, 0, (i, z, Z) => { const q = i % 2 ? 1 : -1; if (Z.props !== 'ring' && !g.sc && !Story.near(i * 210) && !onWall(q, z)) { P.board.add(q * 16.5, 0, z, 1, 1, 1, 0, -q * .3, 0, Z.neon2); } });
-  const N_ = ZONES[7]; if (!g.demo) { const cz = g.s - gateS(), F = U.uFk.value; for (const q of [-1, 1]) { const a = portals[q], b = signs[q], x = q * (4.7 + F.y) - F.w; a.visible = b.visible = cz > -486; if (!a.visible) continue; a.scale.x = 1; a.position.set(x, 4.55, cz); b.position.set(x, g.sw ? 7.2 : 10.8, cz + (g.sw ? 1 : 0)); a.material.uniforms.uSel.value = cz > -750 && g.x * q > 0 ? 1 : 0; }
+  const N_ = ZONES[7]; if (!g.demo) { const cz = g.s - gateS(), F = U.uFk.value; for (const q of [-1, 1]) { const a = portals[q], b = signs[q], x = q * ((g.sw ? 5.25 : 4.7) + F.y) - F.w; a.visible = b.visible = cz > -486; if (!a.visible) continue; a.scale.x = 1; a.position.set(x, 4.55, cz); b.position.set(x, g.sw ? 7.2 : 10.8, cz + (g.sw ? 1 : 0)); a.material.uniforms.uSel.value = cz > -750 && g.x * q > 0 ? 1 : 0; }
     if (g.sw && g.sw.room === 2) { const ez = g.s - g.sw.end, a = portals[-1], b = signs[-1]; a.visible = b.visible = ez > -486; a.scale.x = 2.1; a.material.uniforms.uSel.value = 1; a.position.set(0, 4.7, ez); b.position.set(0, 7.2, ez + 1); }
     if (g.sp) { const ez = g.s - g.sp.end, a = portals[-1], b = signs[-1]; a.visible = b.visible = ez > -486; a.scale.x = 2; a.material.uniforms.uSel.value = 1; a.position.set(0, 3, ez); b.position.set(0, 9.6, ez + 1);
       for (let i = Math.floor((g.s - 10) / 11); i * 11 < g.s + 480; i++) { const h = hash(i), h2 = hash(i + 50), q = i % 2 ? 1 : -1, R = .6 + h2 * h2 * 6; P.rock.add(q * (13 + R + h * 40), (hash(i + 9) - .45) * 44, g.s - i * 11, R, R * (.7 + h * .5), R, t * (h - .5), t * (h2 - .5) + i, 0, h > .5 ? N_.neon : N_.neon2); } }
@@ -804,9 +825,9 @@ const css = (id, p, v) => { const k = id + p; if (last[k] !== v) { last[k] = v; 
 function hud() { if (G.sc) return put('time', Story.time(20, G.sc.late ? 8 : 7)); drone(G, G.boost || G.pw.hyper > 0 || G.pad > 0 || G.sp);
   const g = G; put('score', fmt(g.score)); put('mult', '×' + g.mult); css('comboBar', '--c', Math.round(clamp(g.comboT / g.comboM, 0, 1) * 50) * 2 + '%'); put('time', g.t.toFixed(1)); const rage = g.pw.hyper > 0, held = !!g.rush && g.J.st === 2, left = held ? 1 : g.dg > 0 ? g.dg / DOGAAN.dur : clamp(g.pw.hyper / POWERS.hyper.dur, 0, 1); $('hud').classList.toggle('rage', rage); $('hud').classList.toggle('ending', rage && !held && g.pw.hyper < 1.2); css('furyEdge', '--f', left.toFixed(2)); $('combo').classList.toggle('on', g.combo > 0 || rage); $('combo').classList.toggle('solo', rage && !g.combo); if (g.combo || rage) { put('pool', fmt(g.pool)); put('cnt', 'Combo ' + g.combo); css('fury', '--f', (rage ? left : Math.round((g.combo - g.fury + g.furyN) / g.furyN * 15) / 15) * 100 + '%'); put('furyT', g.dg > 0 ? 'Dogaan' : rage ? tr('Fureur') : tr('Fureur dans {n}', { n: g.fury - g.combo })); } put('kmh', String(Math.round(displaySpeed(g.v))));
   const a = g.cp ? g.cpS[g.cp - 1] : 40, f = clamp((g.s - a) / (g.cpS[g.cp] - a), 0, 1), L = $('cp').firstChild; L.style.transform = `scaleX(${f.toFixed(3)})`; put('cpTxt', fmt(Math.max(0, Math.round((g.cpS[g.cp] - g.s) / 10) * 10)) + ' m' + (g.risk ? ', points ×2' : '')); { const d = g.cpS[g.cp] - g.s, on = mode === 'run' && d < 900 && !g.coast && !g.rush && !g.sw && !g.sp && !g.fly && !(g.J && g.J.st < 3 && g.J.b > g.s); if (mode !== 'pause') g.vs = lerp(g.vs || g.v, g.v, .05); const e = g.t - d / Math.max(g.vs, 40), c = !on ? '' : e < 0 ? 'late' : e < 3 ? 'tight' : ''; if (on) put('cpTxt', Math.round(d / 10) * 10 + ' m, ' + tr(e < 0 ? 'retard {s} s' : 'avance {s} s', { s: sec(Math.abs(e)) })); if (last.pace !== c) { last.pace = c; $('cp').parentNode.dataset.pace = c; } } { const d = gateS() - g.s, v = mode === 'run' && !g.sp && !g.hang && !g.fly && d < (g.sw ? 330 : 780) && d > (g.sw ? 60 : 110) && !(g.J && (g.J.st === 2 || g.J.st === 3 && clock - g.J.end < 1.4)); if (last.fk !== v) { last.fk = v; $('fork').classList.toggle('on', v); if (v) Snd.play('ui'); } const q = g.x < 0; if (last.fq !== q) { last.fq = q; $('fkL').classList.toggle('sel', q); $('fkR').classList.toggle('sel', !q); } } $('hud').classList.toggle('low', g.t < 6);
-  if (g.defi) { const e=Defis.get(g.defi),v=Defis.valeur(e,g.st);put('cpTxt', tr(e.unite)+' '+fmt(v)+' · '+'★'.repeat(Defis.etoiles(e,v))+'☆'.repeat(3-Defis.etoiles(e,v)));L.style.transform='scaleX('+clamp(defiChrono/e.duree,0,1)+')'; }
+  if (g.defi) { const e=Defis.get(g.defi),v=Defis.valeur(e,defiStats());put('cpTxt', tr(e.unite)+' '+fmt(v)+' · '+'★'.repeat(Defis.etoiles(e,v))+'☆'.repeat(3-Defis.etoiles(e,v)));L.style.transform='scaleX('+clamp(defiChrono/e.duree,0,1)+')'; }
   if (g.rush) { put('cpTxt', S.rush ? tr('Record : {n}', { n: fmt(S.rush) }) : tr('Citerne dorée : +1 s')); L.style.transform = `scaleX(${clamp(g.t / 30, 0, 1).toFixed(3)})`; }
-  if (g.sw) { put('cpTxt', tr('Points ×{n}, chrono arrêté', { n: roadF() })); L.style.transform = `scaleX(${clamp((g.s - g.sw.s0) / (g.sw.end - g.sw.s0), 0, 1).toFixed(3)})`; } if (g.sp) { put('cpTxt', tr('Astéroïdes')); L.style.transform = `scaleX(${clamp((g.s - g.sp.s0) / (g.sp.end - g.sp.s0), 0, 1).toFixed(3)})`; } $('hud').classList.toggle('sewer', !!(g.sw || g.sp || g.hang || g.fly));
+  if (g.sw) { put('cpTxt', tr('Points ×{n}, chrono arrêté', { n: roadF() })); L.style.transform = `scaleX(${clamp((g.s - g.sw.s0) / (g.sw.end - g.sw.s0), 0, 1).toFixed(3)})`; } if (g.sp && !g.defi) { put('cpTxt', tr('Astéroïdes')); L.style.transform = `scaleX(${clamp((g.s - g.sp.s0) / (g.sp.end - g.sp.s0), 0, 1).toFixed(3)})`; } $('hud').classList.toggle('sewer', !!(g.sw || g.sp || g.hang || g.fly));
   css('dog', '--g', Math.round(g.dg > 0 ? g.dg / DOGAAN.dur * 100 : g.dog)); $('dog').classList.toggle('ready', g.dog >= 100); $('dog').classList.toggle('on', g.dg > 0);
   Rew.hud(); css('boost', '--g', Math.round(g.energy)); css('nrj', '--g', Math.round(g.energy) + '%'); const palier = Turbo.niveau(g); if ($('nrj').dataset.level !== String(palier)) { $('nrj').dataset.level = palier; $('boost').dataset.level = palier; Array.from($('nrj').querySelectorAll('.turboLevels b')).forEach((b,i) => b.classList.toggle('on', i < palier)); $('boost').setAttribute('aria-label', tr('Turbo : palier {n}', {n:palier})); } $('nrj').classList.toggle('on', g.boost); $('nrj').classList.toggle('low', g.energy < 12); $('boost').classList.toggle('ready', g.energy >= 12); $('boost').classList.toggle('on', g.boost); css('tach', '--v', Math.round(clamp((g.v - 40) / 130, 0, 1) * 20) * 5 + '%'); $('hud').classList.toggle('fast', g.boost || g.pw.hyper > 0); $('hud').classList.toggle('ram', ramReady()); css('hud', '--k', g.mult);
   if (g.story) put('tag', g.cp + (g.cp < GOAL ? ' / ' + GOAL : ''));
@@ -821,6 +842,7 @@ function hud() { if (G.sc) return put('time', Story.time(20, G.sc.late ? 8 : 7))
 function setMode(m) { if (m !== 'run') { annuleTurboGeste(); boostAppui=null; RechargeFX.efface(); OndeTurbo.efface(); } if ($('optionsPanel').open) $('optionsPanel').close(); if ($('defisPanel').open) $('defisPanel').close(); doubleTap.reset(); if (m !== 'run' && m !== 'count') keys.clear(); mode = m; document.body.dataset.mode = m; $('over').hidden = m !== 'over'; $('pause').hidden = m !== 'pause'; $('tuto').hidden = m !== 'tuto'; $('log').hidden = true; $('logBtn').hidden = $('logBtn2').hidden = !Story.log.length; Snd.lvl = m === 'run' || m === 'count' ? 1 : 0; const f = { menu: 'play', over: 'again', pause: 'resume', tuto: 'tutoOk' }[m]; if (f) $(f).focus({ preventScroll: true }); else if (document.activeElement) document.activeElement.blur(); }
 let cd = 0;
 function start(daily = false) {
+  if(typeof daily==='string' && daily.startsWith('defi:') && !Defis.disponible(S,Defis.get(daily.slice(5))))return;
   Snd.init(); const e = typeof daily === 'string' && daily.startsWith('defi:') ? Defis.get(daily.slice(5)) : null, D = e ? {defi:e.id, seed:e.seed, z:e.zone, bend:e.seed % 1000,car:CARS.findIndex(c=>c.id===e.voiture)} : daily === true ? dayInfo() : null, rush = daily === 'rush', story = daily === 'story'; if (D) carI = D.car; else if (G.daily || G.defi || rush || story) carI = myCar(); if (!D && !S.cars.includes(CARS[carI].id)) return; newGame(false, D, rush, story); if (!D) seed = Math.random() * 1000; zc.init = false; Snd.zone = 0; last.fk = false; Snd.startRun(); lag = lean = wheelie = sq = sqv = 0; $('word').classList.remove('go'); $('banked').classList.remove('go'); camX = 0; keys.clear(); boosters.clear(); touch.id = null; trauma = 0; sway = swv = camV = 0; Snd.moto = moto(); $('tag').hidden = !moto() && !story; $('tag').textContent = tr('Moto ×2'); delete last.tag; $('hud').classList.toggle('story', story); Story.leave(); Rew.reset(); if (story) Story.start(); $('dog').hidden = rush; $('whl').hidden = !moto(); kx = kvx = ky = kvy = sloT = shotK = 0; duoF = 1; lastSlo = lastBoom = lastPow = serieT = clock - 9; $('pops').replaceChildren(); $('big').classList.remove('go'); setMode('count'); cd = 3.2; cdN = 4; buildPath(); hud();
 }
 let cdN = 4;
@@ -860,14 +882,15 @@ function menu() {
 const etoilesDefi = n => '<span class="defi-stars" role="img" aria-label="'+tr('{n} étoiles',{n})+'">'+Array.from({length:3},(_,i)=>'<span aria-hidden="true" class="'+(i<n?'earned':'unearned')+'">'+(i<n?'★':'☆')+'</span>').join('')+'</span>';
 function ouvrirDefis() {
   const d=Defis.normalise(S.defis);
-  $('defisList').innerHTML=Defis.liste.map(e=>'<button type="button" data-defi="'+e.id+'"><strong>'+tr(e.titre)+'</strong><span>'+tr(e.conseil)+'</span><small>'+e.duree+' s · '+CARS.find(c=>c.id===e.voiture).name+' · '+tr(e.unite)+': '+e.buts.join(' / ')+'</small>'+etoilesDefi(d[e.id].n)+'</button>').join('');
+  const visibles=Defis.visibles(S); $('defisEmpty').hidden=visibles.length>0;
+  $('defisList').innerHTML=visibles.map(e=>'<button type="button" data-defi="'+e.id+'"><strong>'+tr(e.titre)+'</strong><span>'+tr(e.conseil)+'</span><small>'+e.duree+' s · '+CARS.find(c=>c.id===e.voiture).name+' · '+tr(e.unite)+': '+e.buts.join(' / ')+'</small>'+etoilesDefi(d[e.id].n)+'</button>').join('');
   $('defisPanel').showModal();$('defisClose').focus();
 }
 function bilanDefi(abandon) {
  const g=G,e=Defis.get(g.defi);
  if(g.counted) return;
  g.counted=true;Story.leave(); Snd.hush(false);bank(true);setMode('over');Snd.drive(0,false,false);
- const r=Benchmark.enfant?{n:0,v:0,gain:0}:Defis.bilan(S,e,g.st,abandon);save();
+ const r=Benchmark.enfant?{n:0,v:0,gain:0}:Defis.bilan(S,e,defiStats(),abandon);save();
  // Pas de jingle de défaite après un objectif réussi. Un seul son, même si le record est égalé.
  if (!abandon && r.n > 0) Snd.victory(); else Snd.play('over');
  $('ovWhy').textContent=tr(e.titre);
@@ -969,7 +992,7 @@ $('keySettings').addEventListener('keydown', e => {
 
 on('play', () => { Snd.init(); const c = CARS[carI]; if (S.cars.includes(c.id)) return Tuto.play(S.mode === 'story' ? 'story' : false); if (S.bank < c.price) return Snd.play('no'); S.bank -= c.price; S.cars.push(c.id); S.car = c.id; save(); Snd.play('buy'); refresh(); });
 for (const m of ['story', 'arcade']) on(m, () => setGame(m)); for (const i of ['ups', 'ovUps']) on(i, e => { const k = e.target.closest('[data-up]')?.dataset.up; if (k) buyUp(k); });
-on('defisBtn', ouvrirDefis); on('defisClose',()=>$('defisPanel').close()); on('defisList',ev=>{const id=ev.target.closest('[data-defi]')?.dataset.defi;if(id){$('defisPanel').close();start('defi:'+id);}});
+on('defisBtn', ouvrirDefis); on('defisClose',()=>$('defisPanel').close()); on('defisList',ev=>{const id=ev.target.closest('[data-defi]')?.dataset.defi;if(id && Defis.disponible(S,Defis.get(id))){$('defisPanel').close();start('defi:'+id);}});
 on('pagesBtn', () => Story.open()); on('pagesOk', () => Story.pagesOk()); on('goOn', () => Story.goOn()); on('finMenu', () => { Story.home = true; over(); Story.home = false; menu(); }); // rentrer après la fin n'est pas une défaite
 on('prev', () => pick(-1)); on('nextc', () => pick(1)); on('again', again); on('daily', () => Tuto.play(true)); on('rush', () => Tuto.play('rush')); on('toMenu', menu); on('pauseBtn', () => mode === 'run' && pause()); on('resume', resume); on('quit', () => over(!!G.defi));
 for (const i of ['duoBtn', 'duoBtn2']) on(i, () => { if (moto()) S.duoCam = S.duoCam === 'proche' ? 'profil' : 'proche'; else S.cine = !S.cine; save(); refresh(); Snd.play('ui'); });
@@ -1043,7 +1066,7 @@ function tick(raw, now = performance.now()) {
   const dt = raw * (now < stopUntil ? .04 : Math.min(cam, duoF, Rew.flow(raw))); // arrêt sur image, puis ralenti qui se relâche
   if(mode==='run' && G.defi){defiChrono=Math.max(0,defiChrono-raw);G.t=defiChrono;if (!defiChrono && !Rew.on) over();}
   if (mode === 'count') countdown(raw);
-  if (Rew.on) Rew.play(raw); else if (mode !== 'over' && !G.dead) { let r = dt; while (r > .0001) { const h = Math.min(r, 1 / 60); step(h); r -= h; if (mode === 'over' || G.dead) break; } } else { if (mode === 'run' && (Rew.wait -= raw) <= 0) over(); const d = mode === 'run' ? dt : raw; G.v *= Math.exp(-d * 2); G.s = Math.min(G.s + G.v * d, G.cpS[G.cp] - 4); if (G.dead) { G.fall += (-G.dead * 1.45 - G.fall) * (1 - Math.exp(-d * 8)); G.wa *= Math.exp(-d * 6); traffic(d, 0); if (G.crush) wreckStep(d); } U.uS.value = G.s; buildPath(); stepFx(d); if (mode === 'run') Rew.recWreck(d); }
+  if (Rew.on) { Rew.play(raw); if(G.defi && !Rew.on && !G.dead)defiRewindBest=Math.max(defiRewindBest,Rew.back||0); } else if (mode !== 'over' && !G.dead) { let r = dt; while (r > .0001) { const h = Math.min(r, 1 / 60); step(h); r -= h; if (mode === 'over' || G.dead) break; } } else { if (mode === 'run' && (Rew.wait -= raw) <= 0) over(); const d = mode === 'run' ? dt : raw; G.v *= Math.exp(-d * 2); G.s = Math.min(G.s + G.v * d, G.cpS[G.cp] - 4); if (G.dead) { G.fall += (-G.dead * 1.45 - G.fall) * (1 - Math.exp(-d * 8)); G.wa *= Math.exp(-d * 6); traffic(d, 0); if (G.crush) wreckStep(d); } U.uS.value = G.s; buildPath(); stepFx(d); if (mode === 'run') Rew.recWreck(d); }
   if (mode === 'run') { Snd.lvl = G.boost || G.pw.hyper > 0 ? 1.6 : G.mult >= 3 ? 1.2 : 1; Snd.lead = G.pw.hyper > 0 ? 2 : G.mult >= 4 ? 1 : 0; }
   Snd.power(mode === 'run' && G.dg > 0 && !Rew.on, G.dog > 0);
   if (Snd.sons?.['avant-choc']) Snd.avantChoc(dangerSonore());
