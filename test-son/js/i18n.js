@@ -12,6 +12,8 @@ const EN = {
   "Commandes": "Controls",
   "Général": "General",
   "Touches actuelles": "Current shortcuts",
+  "Volume de la musique": "Music volume",
+  "Volume des bruitages": "Sound effects volume",
   "Musique : coupée": "Music: off",
   "Musique : activée": "Music: on",
   "Effets : coupés": "SFX: off",

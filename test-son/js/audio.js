@@ -7,7 +7,7 @@ const BOOST = TRACKS.length, FILES = [...TRACKS, 'music/dogaan.mp3']; // hors ro
 const VOIX = 'js/assets/voix/';
 const SONS = 'js/assets/sons/';
 // Régimes mesurés sur la Mercedes au banc, et non le chiffre approximatif du nom de fichier.
-const MOTEUR = { bas: 2544, haut: 6210, min: 1800, max: 6300, fonduBas: 3100, fonduHaut: 5500 };
+const MOTEUR = { bas: 2544, haut: 6210, min: 1800, max: 6300, fonduBas: 3100, fonduHaut: 5500, rapports: [30, 48, 70, 95, 125, 185], hysterese: 3, reprise: .18, volume: .52 };
 const PNEUS = { seuil: .23, pause: .10, volume: .68 };
 
 const Snd = {
@@ -32,6 +32,7 @@ const Snd = {
   },
   // Une chanson par run, les pistes déjà présentes tournent dans l'ordre.
   startRun() {
+    this.coupeCrash(); this.coupeInverse(); this.rapport = this.changement = null;
     if (!TRACKS.length) return;
     const i = this.runTrack = ((this.runTrack ?? 0) + 1) % TRACKS.length;
     this.nx = [(i + 1) % TRACKS.length];
@@ -52,13 +53,13 @@ const Snd = {
     } catch (e) { console.warn('voix', text, e); }
   },
   slam(d = .7, f = 260) { if (!this.c) return; const q = this.df.frequency, t = this.c.currentTime; q.cancelScheduledValues(t); q.setValueAtTime(f, t); q.exponentialRampToValueAtTime(18000, t + d); },
-  c: null, musicOn: true, fxOn: true, lvl: 0, zone: 0, lead: 0,
+  c: null, musicOn: true, fxOn: true, musicVolume: 1, fxVolume: 1, lvl: 0, zone: 0, lead: 0,
   init() {
     if (this.c) { this.c.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     const c = this.c = new AC(), g = (v, to) => { const n = c.createGain(); n.gain.value = v; n.connect(to); return n; };
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5; comp.connect(c.destination);
-    this.out = g(.85, comp); this.musicOut = g(this.musicOn ? 1 : 0, this.out); this.fxOut = g(this.fxOn ? 1 : 0, this.out); this.musF = c.createBiquadFilter(); this.musF.type = 'lowpass'; this.musF.frequency.value = 18000; this.musF.connect(this.musicOut);
+    this.out = g(.85, comp); this.musicOut = g(this.musicOn ? this.musicVolume : 0, this.out); this.fxOut = g(this.fxOn ? this.fxVolume : 0, this.out); this.musF = c.createBiquadFilter(); this.musF.type = 'lowpass'; this.musF.frequency.value = 18000; this.musF.connect(this.musicOut);
     this.df = c.createBiquadFilter(); this.df.type = 'lowpass'; this.df.frequency.value = 18000; this.df.connect(this.musF); this.mus = g(.62, this.df); this.duck = g(.95, this.df); this.pump = g(1, this.mus); this.fx = g(.8, this.fxOut);
     // réverbération et écho
     const L = c.sampleRate * 1.8, ir = c.createBuffer(2, L, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); for (let i = 0; i < L; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 2.6); }
@@ -88,6 +89,11 @@ const Snd = {
         const [b, plages] = await Promise.all([charge(nom + '.mp3'), fetch(SONS + nom + '.json').then(r => { if (!r.ok) throw new Error(nom); return r.json(); })]);
         if (!Array.isArray(plages) || !plages.length || plages.some(p => !Array.isArray(p) || p.length !== 2 || !Number.isFinite(p[0]) || !Number.isFinite(p[1]) || p[0] < 0 || p[1] <= 0 || p[0] + p[1] > b.duration + .02)) throw new Error(nom);
         son[nom] = { b, plages, dernier: -1 };
+        if (nom === 'crash') {
+          const [debut, duree] = plages[0], n = Math.min(Math.round(duree * b.sampleRate), b.length - Math.round(debut * b.sampleRate)), inverse = c.createBuffer(b.numberOfChannels, n, b.sampleRate);
+          for (let k = 0; k < b.numberOfChannels; k++) { const d = b.getChannelData(k), r = inverse.getChannelData(k), fin = Math.round(debut * b.sampleRate) + n - 1; for (let j = 0; j < n; j++) r[j] = d[fin - j]; }
+          son.crash.inverse = inverse;
+        }
       }),
       Promise.all(['mid', 'exhaust-mid', 'high', 'exhaust-high'].map(n => charge('moteur-' + n + '.wav'))).then(bs => {
         this.moteurs = bs.map((b, i) => {
@@ -98,15 +104,17 @@ const Snd = {
       })
     ]);
   },
-  echantillon(nom, to, volume, vitesse = 1) {
+  echantillon(nom, to, volume, vitesse = 1, court = 0) {
     const B = this.sons?.[nom]; if (!B || !this.fxOn || this.c.state !== 'running') return null;
     const n = B.plages.length; let i = Math.floor(Math.random() * n);
     if (n > 1 && i === B.dernier) i = (i + 1 + Math.floor(Math.random() * (n - 1))) % n;
     B.dernier = i;
     const c = this.c, s = c.createBufferSource(), g = c.createGain(), [debut, duree] = B.plages[i];
     s.buffer = B.b; s.playbackRate.value = vitesse; g.gain.value = volume; s.connect(g); g.connect(to);
+    const longueur = court ? Math.min(court, duree) : duree, fin = c.currentTime + longueur / vitesse;
+    if (court) { g.gain.setValueAtTime(volume, Math.max(c.currentTime, fin - .055)); g.gain.linearRampToValueAtTime(0, fin); }
     s.onended = () => { s.disconnect(); g.disconnect(); };
-    s.start(c.currentTime, debut, duree); return { s, g, fin: c.currentTime + duree / vitesse, i };
+    s.start(c.currentTime, debut, longueur); return { s, g, fin, i };
   },
   // Le crissement est une alerte seule : jamais de crash programmé sur une prédiction.
   annuleAlerteChoc() {
@@ -124,10 +132,24 @@ const Snd = {
   },
   roulement(v, boost, actif, t) {
     if (!this.moteurs) return false;
-    const u = Math.max(0, Math.min(1, v / 185)), rpm = Math.max(MOTEUR.min, Math.min(MOTEUR.max, MOTEUR.min + u * (MOTEUR.max - MOTEUR.min) + (boost ? 320 : 0)));
+    const r = MOTEUR.rapports, u = clamp(v / r.at(-1), 0, 1);
+    // Rapport sonore uniquement : la boîte ne modifie ni vitesse ni physique.
+    const allume = actif && !this.moto;
+    if (!allume) { this.rapport = null; this.changement = null; }
+    let rapport = this.rapport ?? r.findIndex(s => v < s);
+    if (rapport < 0) rapport = r.length - 1;
+    const ancien = rapport;
+    while (rapport < r.length - 1 && v >= r[rapport]) rapport++;
+    while (rapport > 0 && v < r[rapport - 1] - MOTEUR.hysterese) rapport--;
+    if (allume && this.rapport != null && rapport !== ancien) this.changement = t;
+    if (allume) this.rapport = rapport;
+    const debut = rapport ? r[rapport - 1] : 0, progression = clamp((v - debut) / (r[rapport] - debut), 0, 1);
+    const bas = rapport ? 3600 : MOTEUR.min;
+    const rpm = clamp(bas + progression * (MOTEUR.max - bas) + (boost ? 150 : 0), MOTEUR.min, MOTEUR.max);
+    const embrayage = this.changement == null ? 1 : .48 + .52 * clamp((t - this.changement) / MOTEUR.reprise, 0, 1);
     const w0 = Math.max(0, Math.min(1, (rpm - MOTEUR.fonduBas) / (MOTEUR.fonduHaut - MOTEUR.fonduBas))), w = w0 * w0 * (3 - 2 * w0);
-    const volume = actif && !this.moto ? .80 + .45 * u : 0, gains = [Math.cos(w * Math.PI / 2) * .83, Math.cos(w * Math.PI / 2) * .30, Math.sin(w * Math.PI / 2) * .83, Math.sin(w * Math.PI / 2) * .30];
-    for (const [i, m] of this.moteurs.entries()) { m.s.playbackRate.setTargetAtTime(rpm / m.rpm, t, .12); m.g.gain.setTargetAtTime(volume * gains[i], t, .10); }
+    const volume = allume ? (.66 + .34 * u) * MOTEUR.volume * embrayage : 0, gains = [Math.cos(w * Math.PI / 2) * .83, Math.cos(w * Math.PI / 2) * .30, Math.sin(w * Math.PI / 2) * .83, Math.sin(w * Math.PI / 2) * .30];
+    for (const [i, m] of this.moteurs.entries()) { m.s.playbackRate.setTargetAtTime(rpm / m.rpm, t, .045); m.g.gain.setTargetAtTime(volume * gains[i], t, .04); }
     return !this.moto;
   },
   crissement(skid, actif, t) {
@@ -146,8 +168,28 @@ const Snd = {
     }
     return true;
   },
-  muteMusic(m) { this.musicOn = !m; if (this.c) this.musicOut.gain.setTargetAtTime(m ? 0 : 1, this.c.currentTime, .03); },
-  muteEffects(m) { this.fxOn = !m; if (this.c) { this.fxOut.gain.setTargetAtTime(m ? 0 : 1, this.c.currentTime, .03); if (m) { this.voice(''); this.crissement(0, false, this.c.currentTime); this.annuleAlerteChoc(); } } },
+  muteMusic(m, v = this.musicVolume) { this.musicVolume = v; this.musicOn = !m; if (this.c) this.musicOut.gain.setTargetAtTime(m ? 0 : v, this.c.currentTime, .03); },
+  muteEffects(m, v = this.fxVolume) { this.fxVolume = v; this.fxOn = !m; if (this.c) { this.fxOut.gain.setTargetAtTime(m ? 0 : v, this.c.currentTime, .03); if (m) { this.voice(''); this.coupeCrash(); this.coupeInverse(); this.crissement(0, false, this.c.currentTime); this.annuleAlerteChoc(); } } },
+  coupeCrash() {
+    const a = this.crashVoix, t = this.c?.currentTime; if (a && t < a.fin) { a.g.gain.setTargetAtTime(0, t, .012); try { a.s.stop(t + .05); } catch {} }
+    this.crashVoix = null;
+  },
+  coupeInverse() {
+    const a = this.crashInverse, t = this.c?.currentTime; if (a && t < a.fin) { a.g.gain.setTargetAtTime(0, t, .012); try { a.s.stop(t + .05); } catch {} }
+    this.crashInverse = null;
+  },
+  reboursCrash(duree) {
+    this.coupeCrash(); this.coupeInverse();
+    const c = this.c, b = this.sons?.crash?.inverse;
+    if (!b || !this.fxOn || c.state !== 'running') return;
+    // Le début du choc, retourné : la pointe de l'impact tombe quand les pièces reviennent en place.
+    const extrait = Math.min(b.duration, Math.max(duree, Math.min(1.25, c.currentTime - (this.dernierCrash ?? c.currentTime))));
+    const s = c.createBufferSource(), g = c.createGain(), t = c.currentTime;
+    s.buffer = b; s.playbackRate.value = extrait / duree; s.connect(g); g.connect(this.fx);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.85, t + .025); g.gain.setValueAtTime(.85, t + duree - .025); g.gain.linearRampToValueAtTime(0, t + duree);
+    s.onended = () => { s.disconnect(); g.disconnect(); }; s.start(t, b.duration - extrait, extrait);
+    this.crashInverse = { s, g, fin: t + duree }; return true;
+  },
   mute(m) { this.muteMusic(m); this.muteEffects(m); },
   pause(p) { if (!this.c) return; const T = this.tr[this.cur]; if (p) { this.c.suspend(); if (T && T.ok) T.a.pause(); } else { this.c.resume(); if (this.want !== undefined) this.track(this.want); } },
   osc(type, f, t, d, v, to, o = {}) {
@@ -195,11 +237,17 @@ const Snd = {
     if (n === 'crash') {
       this.annuleAlerteChoc();
       if (this.crashVoix && t < this.crashVoix.fin) { const a = this.crashVoix; a.g.gain.setTargetAtTime(0, t, .018); try { a.s.stop(t + .08); } catch {} }
-      this.crashVoix = this.echantillon('crash', F, k ? 1 : .86, k ? .96 : 1);
+      this.coupeInverse(); this.dernierCrash = t; this.crashVoix = this.echantillon('crash', F, k ? 1 : .86, k ? .96 : 1);
       if (this.crashVoix) return;
     }
     if (n === 'wreck' && this.sons?.crash) return; // ce bruitage comprend les débris ; ne pas doubler le choc avec le synthé
-    if (n === 'rewind' && this.crashVoix && t < this.crashVoix.fin) { const a = this.crashVoix; a.g.gain.setTargetAtTime(0, t, .035); try { a.s.stop(t + .12); } catch {} this.crashVoix = null; }
+    if (n === 'rewind' && this.crashVoix) this.coupeCrash();
+    if (n === 'smash' && this.echantillon('crash', F, .74, .94, .55)) return;
+    if (n === 'boom') {
+      // Deux prises réelles validées, en extraits courts pour ne pas saturer dans le bouchon.
+      const nom = k % 2 ? 'accrochages' : 'crash', vitesse = .88 + Math.min(k, 11) * .018 + Math.random() * .06;
+      if (this.echantillon(nom, F, .56 + Math.min(k, 11) * .012, vitesse, nom === 'crash' ? .31 : .22)) return;
+    }
     if (n === 'bump' && this.echantillon('accrochages', F, .9, .92 + Math.random() * .16)) return;
     if (n === 'orb') { const m = 76 + [0, 3, 5, 7, 10, 12, 15, 17, 19, 22, 24][Math.min(k, 10)]; this.osc('triangle', h(m), t, .16, .2, F); this.osc('sine', h(m + 12), t + .03, .12, .1, F); }
     if (n === 'near') { this.nz(t, .34, .5, 'bandpass', 500, F, { to: 3600, a: .1, q: 1.6 }); this.osc('square', h(69 + Math.min(k, 14)), t + .04, .12, .07, F, { send: this.fxDel }); }
