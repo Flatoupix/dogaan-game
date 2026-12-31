@@ -6,9 +6,11 @@ const Tuto = {
   due(id) { return !this.seen(id); },
   discover(id) {
     if (Benchmark.enfant || this.seen(id)) return;
+    const avantDefis=Defis.visibles(S).length;
     if (!Array.isArray(S.discovery)) S.discovery = [];
     S.discovery.push(id);
-    if (Array.isArray(S.tuto) && !S.tuto.includes(id)) this.pending.push(id);
+    this.defiUnlocked ||= Defis.visibles(S).length>avantDefis;
+    if (this.cards[id] && Array.isArray(S.tuto) && !S.tuto.includes(id)) this.pending.push(id);
     save();
   },
   cards: {
@@ -58,7 +60,7 @@ const Tuto = {
   },
   check() {
     if (Benchmark.enfant || mode !== 'run') return;
-    const g = G;
+    const g = G; this.defiUnlocked=false;
     if (g.combo > 0) this.discover('combo');
     if (!g.dead && !Rew.on) {
       // Only a level actually applied by Turbo.avance counts, not a rejected input.
@@ -72,10 +74,11 @@ const Tuto = {
       if (g.pw.shield) this.discover('shield');
       if (g.wr) this.discover('wall');
       if (g.sp) this.discover('space');
-      if (g.st.near > 0) this.discover('near');
+      if (g.st.near > 0) { this.discover('near'); if(moto())this.discover('moto-near'); }
       if (g.duo && shot?.cine) this.discover('cine');
     }
     if (Rew.back > 0 && (Rew.on || !g.dead)) this.discover('rew');
+    if(this.defiUnlocked)pop('Nouveau défi débloqué','#e84a34');
     const el = $('discoveryNote'), now = performance.now();
     const safe = !g.dead && !Rew.on && !Rew.ask && !Rew.slo && !g.sc && !g.duo && !g.fly && !g.hang && !g.wr && !g.coast && !g.deuxRoues?.elapsed && !g.deuxRoues?.retour && !g.wa;
     if (!safe || now >= this.until) el.hidden = true;

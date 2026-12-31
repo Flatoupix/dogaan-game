@@ -627,3 +627,5 @@ body.hide-discovery-boost #boost, body.hide-discovery-slo #slo,body.hide-discove
 
 /* Le numéro de version reste visuellement discret mais accepte le geste. */
 #version{pointer-events:auto;background:transparent;border:0;padding:8px 4px;min-height:36px;width:auto;cursor:pointer;touch-action:manipulation;font-family:inherit;font-weight:400;letter-spacing:normal;box-shadow:none}#version:focus-visible{outline:2px solid #e84a34;outline-offset:2px}
+
+#defisEmpty{margin:18px 0;padding:14px;border-left:3px solid #e84a34;background:#141416;color:#f8f7f3;font-size:15px;line-height:1.4}
