@@ -18,7 +18,7 @@ const Rew = {
   reset() { this.tape = []; this.wreck = []; this.on = this.ask = this.slo = false; this.sloK = 1; this.left = this.max(); this.ptr = null; this.off = this.acc = this.gain = 0; this.cp = this.place = null; },
   rec(dt) { // à la fin de chaque pas de course
     const g = G, place = g.sp ? 'espace' : g.sw ? 'égout' + g.sw.room : 'route';
-    if (g.cp !== this.cp) { if (this.cp !== null) this.left = this.max(); this.cp = g.cp; this.place = null; }
+    if (g.cp !== this.cp) { if (this.cp !== null) { const avant = this.left; this.left = this.max(); rechargeVisuelle('temps', this.left - avant); } this.cp = g.cp; this.place = null; }
     if (place !== this.place) { this.place = place; this.tape = []; this.t = g.t; }
     this.gain += Math.max(0, g.t - this.t); this.t = g.t; // secondes gagnées en route : elles repartent avec ce qui les a données
     if ((this.acc += dt) < REW.every) return; this.tape.push(this.snap(this.acc)); this.acc = 0; if (this.tape.length > this.max() / REW.every) this.tape.shift();
@@ -67,7 +67,7 @@ const Rew = {
     if (this.on && (this.wreck.length || this.tape.length)) this.slide(this.due);
     trauma = Math.max(trauma, .12); U.uS.value = G.s; buildPath();
   },
-  stop() { this.ask = false; if (!this.on) return; this.slide(0); this.on = false; this.ptr = null; Snd.coupeInverse(); if (!this.back) return; this.acc = 0; this.wreck = []; if (this.fatal) G.cleanS = G.s; lastSlo = -9; slowmo(.9); if (G.story) Story.rewound(); },
+  stop() { this.ask = false; if (!this.on) return; this.slide(0); this.on = false; this.ptr = null; Snd.coupeInverse(); if (!this.back) return; this.acc = 0; this.wreck = []; Turbo.coupe(G); if (this.fatal) G.cleanS = G.s; lastSlo = -9; slowmo(.9); if (G.story) Story.rewound(); },
   hint: () => Rew.ready() ? device === 'key' ? tr('Maintiens {key} pour rembobiner', { key: nomTouche('rembobiner') }) : swipeRew() ? 'Glisse vers le bas ou maintiens ◀\uFE0E◀\uFE0E pour rembobiner' : 'Maintiens ◀\uFE0E◀\uFE0E pour rembobiner' : '',
   hud() { css('temps', '--g', Math.round(this.left / this.max() * 100) + '%'); css('temps', '--m', Math.round(REW.min / this.max() * 100) + '%'); $('temps').classList.toggle('on', this.slo || this.on); $('hud').classList.toggle('lent', this.slo); $('slo').classList.toggle('ready', this.canSlow()); $('slo').classList.toggle('on', this.slo); $('rew').classList.toggle('ready', this.ready()); $('rew').classList.toggle('on', this.on || this.ask); },
 };

@@ -156,7 +156,7 @@ const Benchmark = (() => {
       if(temps>=REGLAGES.chaud&&delta>0) mesurees.push({ms:delta,w:GFX.w,h:GFX.h});
       temps+=raw;
       G.tx=2.35*Math.sin(temps*1.7);
-      G.latch=temps>2&&temps<6;
+      G.latch=temps>2&&temps<6; G.turboLevel=G.latch?2:0;
       if(!puissance&&G.J&&G.s>=G.J.a-110){puissance=true;dogaan();}
       adaptQuality(raw);tick(raw,now);
       const n=Math.floor(temps/(REGLAGES.chaud+REGLAGES.mesure)*100);

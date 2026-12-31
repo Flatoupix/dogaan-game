@@ -146,7 +146,7 @@ const Story = {
   // ---- Le 20e checkpoint. V = vitesse d'approche (m/s), far = secondes de route avant Akari, step et brake = secondes restantes quand elle avance et quand le bouton apparaît
   K: { V: 82, far: 5.9, step: 4.5, brake: 4 },
   scene() {
-    const g = G; g.cp++; g.st.cps++; g.sc = { st: 'void', t: 0, k: 0, n: 0, b: .6, ax: 10.6, az: 0, arm: 0, sA: 0, s0: g.s }; g.z = 0; g.risk = false; g.cars = []; g.items = []; g.coast = false; g.boostT = 0; g.boost = g.latch = g.held = false; g.pad = 0; g.side = 0; g.pool = g.combo = 0; g.mult = 1; g.comboT = 0; g.wh = 0; g.pw = { magnet: 0, hyper: 0, shield: false }; g.dg = 0; g.J = null; $('jam').classList.remove('on'); g.y = g.vy = 0; g.vx = 0; g.inv = 0;
+    const g = G; g.cp++; g.st.cps++; g.sc = { st: 'void', t: 0, k: 0, n: 0, b: .6, ax: 10.6, az: 0, arm: 0, sA: 0, s0: g.s }; g.z = 0; g.risk = false; g.cars = []; g.items = []; g.coast = false; Turbo.coupe(g); g.held = false; g.pad = 0; g.side = 0; g.pool = g.combo = 0; g.mult = 1; g.comboT = 0; g.wh = 0; g.pw = { magnet: 0, hyper: 0, shield: false }; g.dg = 0; g.J = null; $('jam').classList.remove('on'); g.y = g.vy = 0; g.vx = 0; g.inv = 0;
     for (const i of ['fork', 'hint', 'combo']) $(i).classList.remove('on'); $('big').classList.remove('go'); $('word').classList.remove('go'); $('pops').replaceChildren(); this.hushVoice(); $('hud').classList.add('scene'); document.body.classList.add('scene'); Snd.hush(true); if (touch.id !== null) touch.id = null;
     for (const n of [16, ...REDRAWN]) { this.load(this.src(n, 0)); this.load(this.src(n, 1)); } this.load('js/assets/histoire/dogaan.svg'); for (const n of [1, 2, 3, 4]) this.load(this.stop(n));
   },

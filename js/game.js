@@ -53,7 +53,7 @@ function rng(a) { const f = () => { a = a + 0x6D2B79F5 | 0; let t = Math.imul(a 
 const shuffle = (a, r) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
 function newGame(demo, D = null, rush = false, story = false) {
-  G = { story, s: 40, x: 0, tx: 0, vx: 0, y: 0, vy: 0, v: demo ? 34 : 48, t: 28, score: 0, combo: 0, comboT: 0, comboM: 4, pool: 0, acts: [], dog: 0, dg: 0, dgR: 0, jr: false, fury: 15, furyN: 15, hx: 0, smashRow: 0, bestPool: 0, maxCombo: 0, mult: 1, energy: 45, boost: false, boostT: 0, latch: false, free: 0, pad: 0, inv: 0, pw: { magnet: 0, hyper: 0, shield: false }, cars: [], items: [], fx: [], bits: [], rings: [], nextRow: 0, nextItem: 260, nextPow: 620, nextRamp: 1050, nextPad: 480, lastPow: '',
+  G = { story, s: 40, x: 0, tx: 0, vx: 0, y: 0, vy: 0, v: demo ? 34 : 48, t: 28, score: 0, combo: 0, comboT: 0, comboM: 4, pool: 0, acts: [], dog: 0, dg: 0, dgR: 0, jr: false, fury: 15, furyN: 15, hx: 0, smashRow: 0, bestPool: 0, maxCombo: 0, mult: 1, energy: 45, boost: false, boostT: 0, latch: false, turboLevel: 0, free: 0, pad: 0, inv: 0, pw: { magnet: 0, hyper: 0, shield: false }, cars: [], items: [], fx: [], bits: [], rings: [], nextRow: 0, nextItem: 260, nextPow: 620, nextRamp: 1050, nextPad: 480, lastPow: '',
     cp: 0, cpS: [], z: 0, risk: false, side: 0, path: 1, route: [0], opt: null, J: null, sw: null, sp: null, hang: null, wall: null, wr: null, thr: 0, fly: null, liftS: 0, liftK: 'lift', seed: Math.floor(Math.random() * 2 ** 31), st: { near: 0, cps: 0, orbs: 0, maxMult: 1, jumps: 0, smash: 0, dist: 0, top: 0, clean: 0, extr: 0, perf: 0 }, cleanS: 40, hitN: 0, near0: 0, perf: 0, mg: 0, sideL: -9, sideR: -9, duo: null, duoN: 0, duoAt: -99, cine: { n: 0, at: -99 }, safe: 0, dead: 0, crush: 0, fall: 0, steer: 0, roll: 0, spin: 0, wh: 0, wa: 0, wv: 0, whK: false, chain: 0, chainT: 0, rec: false, demo, coast: false, lastTick: 9, hintT: 0, ramp: null };
   if (!demo) G.t = !D && S.runs < 3 ? 26 : 20; // les trois premières courses démarrent plus doucement
   if (story) G.clues = Story.plan();
@@ -187,6 +187,32 @@ function boom(x, y, s, v, p, c) { // p : 1 voiture, 2 poids lourd, 4 citerne
   if (p > 1.5) for (let i = 0; i < p * 1.5; i++) fire(x + (Math.random() - .5) * p * 2, y + 1 + Math.random() * p, s, v * .97, 1.6 + p * .55, 1 + Math.random() * .4, 1, (Math.random() - .5) * 5, 4 + p * 1.6);
   bits(x, y, s, v, p > 3 ? 22 : p > 1.5 ? 9 : 4, 6 + p * 3, c);
 }
+// Les flammes sont rejetées derrière le véhicule, sans débris ni effet sur les collisions.
+const ECLAT_TURBO = [{ n: 0, rayon: 0, duree: 0 }, { n: 3, rayon: 3.9, duree: .28 }, { n: 5, rayon: 5.7, duree: .35 }, { n: 9, rayon: 7.8, duree: .44 }];
+function impulsionTurbo(niveau) {
+  if (S.calm || Benchmark.enfant) return;
+  const g = G, p = ECLAT_TURBO[niveau]; if (!p) return;
+  const n = HEAVY() ? Math.ceil(p.n / 2) : p.n;
+  for (let i = 0; i < n; i++) {
+    const cote = i % 2 ? 1 : -1;
+    fire(g.x + cote * (.55 + (i >> 1) * .31), g.y + .45, g.s - 1.6 - (i >> 1) * .24, g.v * .87, .95 + niveau * .33 + (i >> 1) * .20, p.duree, 0, cote * (2 + niveau * .9), .65 + niveau * .25);
+  }
+  if (g.rings.length < 18) g.rings.push({ x: g.x, s: g.s - 1.5, v: g.v * .8, t: 0, d: p.duree + .08, r: p.rayon, k: 0 });
+  if (niveau === 3) {
+    const q = new THREE.Vector3(g.x, g.y + .75, .2).project(camera);
+    const x = Number.isFinite(q.x) ? clamp((q.x * .5 + .5) * innerWidth, 0, innerWidth) : innerWidth * .5;
+    const y = Number.isFinite(q.y) ? clamp((.5 - q.y * .5) * innerHeight, 0, innerHeight) : innerHeight * .67;
+    OndeTurbo.lance(x, y, innerWidth, innerHeight);
+  }
+}
+const RechargeFX = creerRechargeFX(document), OndeTurbo = creerOndeTurbo(document);
+function rechargeVisuelle(type, gain, cote = 0) {
+  if (mode === 'run' && !Benchmark.enfant && !S.calm && !G.dead && !Rew.on) RechargeFX.ajoute(type, gain, cote);
+}
+function origineRecharge(cote) {
+  const p = new THREE.Vector3(G.x + (cote || (G.vx >= 0 ? 1 : -1)) * 1.25, G.y + .9, 0).project(camera);
+  return { x: clamp((p.x * .5 + .5) * innerWidth, innerWidth * .12, innerWidth * .88), y: clamp((.5 - p.y * .5) * innerHeight, innerHeight * .52, innerHeight * .83) };
+}
 function stepFx(dt) {
   const g = G; for (const L of [g.fx, g.bits, g.rings]) for (let i = L.length - 1; i >= 0; i--) { const o = L[i]; o.s += o.v * dt; const dead = L === g.bits ? (o.l -= dt) <= 0 : (o.t += dt / o.d) >= 1; if (dead || o.s < g.s - 12) { L.splice(i, 1); continue; } if (L === g.rings) continue;
     o.x += o.vx * dt; o.y += o.vy * dt; if (L === g.fx) { o.vy *= Math.exp(-dt * 1.6); o.vx *= Math.exp(-dt * 2); } else { o.vy -= 26 * dt; o.a += o.ra * dt; o.b += o.rb * dt; if (o.y < .15) { o.y = .15; o.vy = Math.abs(o.vy) * .5; o.vx *= .75; o.v *= .82; } } }
@@ -225,7 +251,7 @@ function showOpt() {
 // ---- Égouts : un camion-tremplin envoie la voiture dans une bouche d'égout, trois salles et deux embranchements plus loin elle ressort sur la route
 const GIFTS = [{ id: 'orbs', name: 'Trésor', sub: 'Pluie d\'éclats', z: 2, risk: true }, { id: 'mult', name: 'Jackpot', sub: 'Points ×4', z: 0, risk: true }, { id: 'turbo', name: 'Turbo', sub: 'Plein et rampes', z: 3 }, { id: 'time', name: 'Chrono', sub: 'Temps +4 s', z: 4 }];
 function takeOff(o) {
-  const g = G; g.v = Math.max(g.v, 92); g.y = 1; const T = 2.1; g.vy = (27 * T * T / 2 - g.y) / T; g.fly = { x: g.x, v: g.v, s: g.s + g.v * T }; g.st.jumps++; g.boostT = 0; g.latch = false; act('Décollage', 500, 2, '#ffb03a'); Snd.play('jump'); Snd.play('fury'); feel(.5, .08, 15); sqv += 7; wheelie = 1; buzz([20, 20, 50]); big('Accroche-toi !');
+  const g = G; g.v = Math.max(g.v, 92); g.y = 1; const T = 2.1; g.vy = (27 * T * T / 2 - g.y) / T; g.fly = { x: g.x, v: g.v, s: g.s + g.v * T }; g.st.jumps++; Turbo.coupe(g); act('Décollage', 500, 2, '#ffb03a'); Snd.play('jump'); Snd.play('fury'); feel(.5, .08, 15); sqv += 7; wheelie = 1; buzz([20, 20, 50]); big('Accroche-toi !');
 }
 // Passage hors de la route : tout ce qui suit est repoussé de L mètres, on le retrouve intact au retour
 function detour(L) {
@@ -234,7 +260,7 @@ function detour(L) {
 function backRows() { const g = G; g.cars = []; g.items = g.items.filter(o => o.s > g.s + 30); for (let rel = 230; rel < 460; rel += gap()) row(g.s + rel); g.nextRow = gap(); }
 // ---- Camion-fusée : on entre dans la remorque, un réacteur est monté sur la voiture, puis éjection vers les astéroïdes
 function hangar(dt) {
-  const g = G, h = g.hang, t0 = h.t, at = q => t0 < q && h.t >= q; h.t += dt; g.x += (h.o.x - g.x) * (1 - Math.exp(-dt * 12)); g.tx = g.x; g.vx = 0; g.v = TRAFFIC_V; g.inv = .3; g.boostT = 0; g.latch = false; h.o.s = g.s + h.d * Math.pow(1 - clamp(h.t / .55, 0, 1), 2) + 1.5;
+  const g = G, h = g.hang, t0 = h.t, at = q => t0 < q && h.t >= q; h.t += dt; g.x += (h.o.x - g.x) * (1 - Math.exp(-dt * 12)); g.tx = g.x; g.vx = 0; g.v = TRAFFIC_V; g.inv = .3; Turbo.coupe(g); h.o.s = g.s + h.d * Math.pow(1 - clamp(h.t / .55, 0, 1), 2) + 1.5;
   if (at(.6)) { Snd.play('bump'); feel(.35); } if (at(.8)) { Snd.play('smash'); feel(.5, .05); sqv -= 6; g.thr = .01; }
   if (at(1.05)) { big('Réacteur monté !'); Snd.play('level', 6); }
   if (h.t > 1.25) { g.thr = Math.min(1, g.thr + dt * 1.6); trauma = Math.max(trauma, .35 + g.thr * .3); if (at(1.3)) Snd.play('boost'); }
@@ -333,6 +359,7 @@ function addCombo(n = 1) { const m0 = G.mult; G.combo += n; G.maxCombo = Math.ma
 // Le combo : chaque action alimente une cagnotte, multipliée puis encaissée quand la chaîne s'arrête. Un accident la fait perdre.
 const pts = n => { n *= PF(); G.pool += n; return '+' + fmt(n); };
 function act(name, base, n, c) { // enchaîner des actions différentes rapporte plus
+  if (['Frôlé','Ras la tôle','Trou de souris'].includes(name)) base = Math.round(base * Turbo.risque(G.v));
   const fresh_ = !G.acts.slice(-2).includes(name) && G.acts.length > 0; G.acts.push(name); if (G.acts.length > 3) G.acts.shift(); if (fresh_) base = Math.round(base * 1.5); addCombo(n + (fresh_ ? 1 : 0)); pop(tr(name) + ' ' + pts(base), c);
   $('combo').animate([{ transform: 'scale(1.22) rotate(-3deg)' }, { transform: 'none' }], { duration: 230, easing: 'cubic-bezier(.2,1.6,.4,1)' });
 }
@@ -352,7 +379,7 @@ function dogaanStep(dt) { // la Fureur est incluse : invincible, plus rapide, ai
   const g = G, J = g.J; if (!(g.dg > 0)) return; g.dg = Math.max(J && g.s > J.a - 20 && g.s < J.b ? .3 : 0, g.dg - dt); g.pw.hyper = Math.max(g.pw.hyper, g.dg);
   if ((g.dgR -= dt) <= 0 && !g.sp && !g.wr) { g.dgR = .3; g.rings.push({ x: g.x, s: g.s, v: g.v, t: 0, d: .45, r: DOGAAN.r + 2, k: 0 }); }
 }
-const gainE = n => { G.energy = Math.min(100, G.energy + n * CARS[carI].turbo); };
+const gainE = (n, cote = 0) => { const avant = G.energy; G.energy = Math.min(100, G.energy + n * CARS[carI].turbo); rechargeVisuelle('turbo', G.energy - avant, cote); };
 
 // Défoncer (voiture seulement) : over = vitesse au-dessus de l'allure de croisière du tronçon (m/s), donc turbo ou flèches ; keep = part de vitesse gardée selon l'obstacle.
 // Un obstacle absent de keep (camion, bloc, astéroïde) arrête toujours. cost = turbo perdu sur une berline ; une moto percutée au turbo part sans le couper.
@@ -361,7 +388,7 @@ const ramReady = () => !moto() && !G.sp && G.v >= baseV(G.cp) + RAM.over;
 function shatter(c) { ono('', c.x, 2.4, -5, 1.2); launch(c, 1.5); boom(c.x, .9, c.s + 2, G.v * .95, c.k === 'truck' ? 2 : 1, c.k === 'rock' ? [.5, .45, .5] : c.c || [.6, .6, .65]); kickCam(-(Math.sign(c.x - G.x) || 1) * 3, 2.4); feel(.45, .06, 7); sqv += 3; Snd.play('boom', Math.min(11, G.smashRow), clamp((c.x - G.x) * .3, -.6, .6)); buzz(30); }
 function ram(c) { // l'obstacle vole, mais la voiture paie en vitesse et retombe sous le seuil : le suivant est un accident
   G.st.smash++; G.hitN++; act('Défoncé', 150, 1, '#ffb03a'); shatter(c); bits(c.x, .8, c.s, G.v * .9, 12, 8, c.c); G.v *= RAM.keep[c.k]; G.inv = .35;
-  if (c.k !== 'bike') { G.boostT = 0; G.latch = false; G.pad = 0; G.energy = Math.max(0, G.energy - RAM.cost); Snd.play('bump'); lag = -.6; sqv -= 5; }
+  if (c.k !== 'bike') { Turbo.coupe(G); G.pad = 0; G.energy = Math.max(0, G.energy - RAM.cost); Snd.play('bump'); lag = -.6; sqv -= 5; }
 }
 
 // Accident à très haute vitesse (#63) : v = seuil en m/s (150 km/h affichés), keep = part de vitesse gardée ; en dessous, l'accident ordinaire
@@ -385,7 +412,7 @@ function crash(c) {
     G.st.smash++; G.smashRow++; if (G.pw.hyper > 0 && !(G.dg > 0) && G.hx < 2.5) { G.pw.hyper += .35; G.hx += .35; } act(G.smashRow > 2 ? 'Carnage' : 'Pulvérisé', 200 + Math.min(G.smashRow, 10) * 60, 1, '#fff07a'); shatter(c); return;
   }
   if (RAM.keep[c.k] && (ramReady() || !moto() && G.boostT > 0 && c.k === 'bike')) return ram(c);
-  const hard = G.v >= WRECK.v; if (!hard) ono('ドガァン', c.x, 2.2, -4, 1.4); launch(c, 1); if (hard) wreck(c); else G.v = Math.max(42, G.v * .42); G.boostT = 0; G.boost = G.latch = false; G.spin = (Math.random() < .5 ? -1 : 1) * .9; lose();
+  const hard = G.v >= WRECK.v; if (!hard) ono('ドガァン', c.x, 2.2, -4, 1.4); launch(c, 1); if (hard) wreck(c); else G.v = Math.max(42, G.v * .42); Turbo.coupe(G); G.spin = (Math.random() < .5 ? -1 : 1) * .9; lose();
   bits(c.x, .8, c.s, G.v * .9, 12, 8, c.c || [.6, .6, .65]); fire(c.x, 1, c.s, G.v * .9, 2, .7, 1, 0, 3); fire(c.x, 1, c.s, G.v * .9, 2.2, .45); kickCam(-(Math.sign(c.x - G.x) || 1) * 8, -5); lastSlo = -9; slowmo(hard ? 1.2 : .7); feel(1, hard ? .22 : .13, 0); Snd.slam(hard ? 2 : 1.3, 220); lag = -1.2; sqv -= 5; Snd.play('crash', hard ? 1 : 0); buzz(hard ? [120, 40, 90, 40, 60] : [60, 40, 80]);
   G.dead = Math.sign(G.x - c.x) || 1; Rew.hurt(); Snd.hush(true); if (G.story) Story.hushVoice(); // une seule vie, en voiture comme à moto : seul le rembobinage défait l'accident
 }
@@ -416,6 +443,7 @@ addEventListener('keydown', e => {
   if (mode === 'menu' && (a || e.code === 'Enter')) { device = 'key'; document.body.classList.add('key'); }
   if (game && a) { device = 'key'; keys.add(e.code); }
   if (mode === 'run' && !G.sc) {
+    if (a === 'turbo' && !Rew.on && !Rew.ask) Turbo.cycle(G, e.shiftKey);
     if (a === 'wheelie' && !G.dead && !Rew.on) wheelieUp(true);
     if (a === 'dogaan') dogaan();
     if (a === 'rembobiner') Rew.start();
@@ -433,15 +461,15 @@ const gl = $('gl');
 // Un tap sur le HUD ou un changement d'orientation ne compte jamais dans la séquence.
 document.addEventListener('pointerdown', e => { if (e.target !== gl) doubleTap.reset(); }, true);
 addEventListener('resize', doubleTap.reset);
-gl.addEventListener('pointerdown', e => { if (mode !== 'run' && mode !== 'count') return; device = e.pointerType === 'mouse' ? device : 'touch'; if (mode === 'run' && touch.id === null) { if (doubleTap.down(e, performance.now()) && gest()) Rew.slow(); } else doubleTap.reset(); if (touch.id === null) { touch.id = e.pointerId; touch.x = touch.x0 = e.clientX; touch.y = e.clientY; touch.t = performance.now(); G.tx = G.x; try { gl.setPointerCapture(e.pointerId); } catch { } } else if (gest()) dogaan(); }); // le deuxième pouce
+gl.addEventListener('pointerdown', e => { if (mode !== 'run' && mode !== 'count') return; device = e.pointerType === 'mouse' ? device : 'touch'; if (mode === 'run' && touch.id === null) { if (doubleTap.down(e, performance.now()) && gest()) Rew.slow(); } else doubleTap.reset(); if (touch.id === null) { touch.id = e.pointerId; touch.turboGeste = false; touch.x = touch.x0 = e.clientX; touch.y = e.clientY; touch.t = performance.now(); G.tx = G.x; try { gl.setPointerCapture(e.pointerId); } catch { } } else if (gest()) dogaan(); }); // le deuxième pouce
 gl.addEventListener('pointermove', e => { if (e.pointerId !== touch.id || !G) return; doubleTap.move(e);
   if (Rew.on || Rew.ask) { touch.x = touch.x0 = e.clientX; touch.y = e.clientY; touch.t = performance.now(); return; } // pendant le retour, le doigt tient la bande et ne dirige pas
   const w = Math.min(innerWidth, 720); G.tx = clamp(G.tx + (e.clientX - touch.x) * 17 / (w * .58), -8.3, 8.3); touch.x = e.clientX;
   if (!gest()) return;
   const dy = e.clientY - touch.y, dx = Math.abs(e.clientX - touch.x0), now = performance.now(), rew = swipeRew() && !G.dead; if (dy < -SWIPE.d || dy > (rew ? SWIPE.rew : SWIPE.d)) { // un glisser en biais reste un virage
     if (dy < 0 && G.wa > 0) G.wh = 0; // roue levée, le geste vers le haut la repose au lieu de lancer le turbo
-    else if (-dy > dx) { if (!G.latch) G.latch = !G.coast && G.energy >= 12; else if (G.boostT > .6) G.latch = false; } // un second geste coupe le turbo
-    else if (dy > dx * (rew ? 2 : 1)) { G.latch = false; swipeRew() ? Rew.start(e.pointerId) : wheelieUp(); }
+    else if (-dy > dx && !touch.turboGeste) { if (mode === 'run') Turbo.cycle(G); touch.turboGeste = true; } // un palier par geste, pas par évènement du doigt
+    else if (dy > dx * (rew ? 2 : 1)) { Turbo.coupe(G); swipeRew() ? Rew.start(e.pointerId) : wheelieUp(); }
     touch.x0 = e.clientX; touch.y = e.clientY; touch.t = now;
   } else if (now - touch.t > 200) { touch.x0 = e.clientX; touch.y = e.clientY; touch.t = now; } });
 const up = e => {
@@ -454,7 +482,7 @@ const up = e => {
 addEventListener('pointerup', up);
 addEventListener('pointercancel', e => { doubleTap.reset(); if (e.pointerId === touch.id) touch.id = null; boosters.delete(e.pointerId); });
 gl.addEventListener('lostpointercapture', e => doubleTap.cancel(e));
-$('boost').addEventListener('pointerdown', e => { e.preventDefault(); doubleTap.reset(); if (e.pointerType !== 'mouse') device = 'touch'; G.latch = false; boosters.add(e.pointerId); }); // relâcher le bouton coupe aussi le turbo verrouillé
+$('boost').addEventListener('pointerdown', e => { e.preventDefault(); doubleTap.reset(); if (e.pointerType !== 'mouse') device = 'touch'; if (mode === 'run' && !Rew.on && !Rew.ask) Turbo.cycle(G); }); // chaque appui choisit le palier suivant
 $('dog').addEventListener('pointerdown', e => { e.preventDefault(); doubleTap.reset(); if (e.pointerType !== 'mouse') device = 'touch'; dogaan(); });
 $('slo').addEventListener('pointerdown', e => { e.preventDefault(); doubleTap.reset(); if (e.pointerType !== 'mouse') device = 'touch'; Rew.slow(); });
 $('whl').addEventListener('pointerdown', e => { e.preventDefault(); doubleTap.reset(); if (e.pointerType !== 'mouse') device = 'touch'; if (G.wa > 0) G.wh = 0; else wheelieUp(); });
@@ -507,19 +535,15 @@ function duoStep(dt) { // pendant le plan, le guidon répond mais reste dans le 
 function step(dt) {
   if (G.sc) return Story.step(dt);
   const car = CARS[carI], g = G, live = mode === 'run', hyper = g.pw.hyper > 0; g.inv = Math.max(0, g.inv - dt);
-  // Turbo
-  if (live && !g.coast) {
-    const want = kBoost() || boosters.size > 0 || g.latch;
-    if (want && g.boostT <= 0 && g.energy >= 12 && !g.held) { g.boostT = .01; Snd.play('boost'); feel(.3, 0, 13); lag = 1.7; wheelie = 1; sqv -= 4; Snd.slam(.45, 500); buzz(18); kickCam(0, 3); }
-    g.held = want && (g.boostT > 0 || g.held);
-    if (g.boostT > 0) { g.boostT += dt; if (!hyper) g.free > 0 ? g.free -= dt : g.energy -= 27 * dt; if (g.energy <= 0) { g.energy = 0; g.boostT = 0; g.latch = false; } else if (!want && g.boostT > .35) g.boostT = 0; }
-    if (!want) g.held = false;
-  } else if (g.coast) g.boostT = 0;
+  // Turbo : le niveau choisi reste actif jusqu’au prochain geste ou à l’épuisement.
+  const avantTurbo = g.boostActif || 0, niveauTurbo = live ? Turbo.avance(g, dt, hyper) : 0;
+  if (niveauTurbo && niveauTurbo !== avantTurbo) { if (niveauTurbo > avantTurbo) impulsionTurbo(niveauTurbo); Snd.play('boost'); feel(.25 + .08 * niveauTurbo, 0, 9 + niveauTurbo * 3); lag = 1.7; wheelie = 1; sqv -= 4; Snd.slam(.45, 500); buzz(12 + niveauTurbo * 6); kickCam(0, 2 + niveauTurbo); }
+  g.boostActif = niveauTurbo;
   dogaanStep(dt);
   g.boost = g.boostT > 0; g.pad = Math.max(0, g.pad - dt); g.pw.hyper = Math.max(0, g.pw.hyper - dt); g.pw.magnet = Math.max(0, g.pw.magnet - dt); if (hyper && g.pw.hyper <= 0) { g.inv = .8; g.fury = g.combo + g.furyN; g.hx = 0; }
   wheelieStep(dt, live);
   // Vitesse
-  let vt = g.demo ? 34 : baseV(g.cp) + (g.boost ? 38 : 0) + (g.pad > 0 ? 24 : 0) + (hyper ? 40 : 0) + (g.dg > 0 ? DOGAAN.v : 0) + (g.sp ? 58 : 0) + g.wa * WHEELIE.v; const rushV = g.J?.wall && g.J.st < 3; if (rushV) vt = Math.max(vt, baseV(g.cp) + WALL.v); if (g.coast) vt = 0; // du tremplin au bout du bouchon : la plus grande vitesse du jeu, et l'élan reste
+  let vt = g.demo ? 34 : baseV(g.cp) + (g.boost ? Turbo.vitesse(niveauTurbo, hyper) : 0) + (g.pad > 0 ? 24 : 0) + (hyper ? 40 : 0) + (g.dg > 0 ? DOGAAN.v : 0) + (g.sp ? 58 : 0) + g.wa * WHEELIE.v; const rushV = g.J?.wall && g.J.st < 3; if (rushV) vt = Math.max(vt, baseV(g.cp) + WALL.v); else if (!g.sp && !g.wr) vt = Math.min(vt, baseV(g.cp) + WALL.v); if (g.coast) vt = 0; // du tremplin au bout du bouchon : la plus grande vitesse du jeu, et l'élan reste
   g.v += (vt - g.v) * (1 - Math.exp(-dt * (g.coast ? .62 : vt > g.v ? (g.boost || hyper || g.pad > 0 || g.wh > 0 || rushV ? 2.6 : 1.15) * (1 + lvl('a') * UPS.a.step) : 1.3)));
   // Direction
   const grip = car.grip * (1 - WHEELIE.grip * g.wa), k = curve(g.s), push = -k * (g.v / SPD()) ** 2 * (car.moto ? .08 + .06 * g.wa : .2) * (g.wr ? 0 : g.y > .1 ? .2 : 1), dir = live ? (kRight() ? 1 : 0) - (kLeft() ? 1 : 0) : 0, x0 = g.x;
@@ -552,7 +576,7 @@ function step(dt) {
   if (g.liftS && g.s > g.liftS && !g.sw && !g.sp) { g.liftS = 0; const l = 1 + Math.floor(g.Ri() * 2), s = g.s + 465; g.items.push({ k: g.liftK, s, x: LANES[l], y: 0, v: TRAFFIC_V }); g.cars = g.cars.filter(c => c.l !== l || Math.abs(c.s - s) > 45); g.nextRow = Math.max(g.nextRow, 60); }
   // Checkpoint
   if (g.s >= g.cpS[g.cp] && story20()) return Story.scene();
-  if (g.s >= g.cpS[g.cp]) { const o = g.opt[g.side || 1], m = g.mg = g.coast ? 0 : g.t, ext = m < EXTREMIS, clean = !g.hitN && g.st.near - g.near0 >= 3; g.hitN = 0; g.near0 = g.st.near; g.perf = clean ? g.perf + 1 : 0; g.cp++; g.z = o.z; g.risk = o.risk; g.path = (g.path * 2 + (g.side > 0 ? 1 : 0)) & 0xfffff; g.route.push(o.z); g.items = []; g.cars = []; zc.init = false; section(g.cpS[g.cp - 1]); g.st.cps++; const add = (g.story ? grantStory : grant)(g.cp) + (g.risk ? 0 : 2); g.t = Math.min(KEEP, m) + add; g.coast = false; const ahead = Math.max(0, m - KEEP), gift = (Math.round(ahead) * 200 * g.cp + (clean ? 2000 * Math.min(g.perf, 5) : 0) + (ext ? 3000 : 0)) * motoF(); g.score += 1000 * g.cp * motoF() + gift; if (m < 3) g.st.extr++; if (clean) g.st.perf++; if (g.comboT > 0) { g.pool += 500 * motoF(); g.comboT = g.comboM; } gainE(25); Snd.play('check'); Snd.zone = g.cp; feel(.35, .05, 14); sqv += 3; $('time').animate([{ transform: 'scale(1.8)', color: '#f7f5ee' }, { transform: 'scale(1)' }], { duration: 600, easing: 'cubic-bezier(.2,1.4,.4,1)' }); buzz([20, 30, 40]); big(g.story && g.cp === GOAL ? tr('Checkpoint {n} !', { n: GOAL }) : ext ? 'In extremis !' : clean ? shout(tr('Sans faute') + (g.perf > 1 ? ' ×' + g.perf : '')) : ZN().name, (ext ? (m > 0 ? tr('À {s} s près', { s: sec(m) }) : tr('Sur l\'élan')) + ', ' : '') + '+' + Math.round(add) + ' s' + (g.risk ? ', points ×2' : ''), !(g.story && g.cp === GOAL) && !ext && !clean); // seul le nom d'ambiance passe en pancarte
+  if (g.s >= g.cpS[g.cp]) { const o = g.opt[g.side || 1], m = g.mg = g.coast ? 0 : g.t, ext = m < EXTREMIS, clean = !g.hitN && g.st.near - g.near0 >= 3; g.hitN = 0; g.near0 = g.st.near; g.perf = clean ? g.perf + 1 : 0; g.cp++; g.z = o.z; g.risk = o.risk; g.path = (g.path * 2 + (g.side > 0 ? 1 : 0)) & 0xfffff; g.route.push(o.z); g.items = []; g.cars = []; zc.init = false; section(g.cpS[g.cp - 1]); g.st.cps++; const add = (g.story ? grantStory : grant)(g.cp) + (g.risk ? 0 : 2); g.t = Math.min(KEEP, m) + add; g.coast = false; rechargeVisuelle('chrono', g.t - m); const ahead = Math.max(0, m - KEEP), gift = (Math.round(ahead) * 200 * g.cp + (clean ? 2000 * Math.min(g.perf, 5) : 0) + (ext ? 3000 : 0)) * motoF(); g.score += 1000 * g.cp * motoF() + gift; if (m < 3) g.st.extr++; if (clean) g.st.perf++; if (g.comboT > 0) { g.pool += 500 * motoF(); g.comboT = g.comboM; } gainE(25); Snd.play('check'); Snd.zone = g.cp; feel(.35, .05, 14); sqv += 3; $('time').animate([{ transform: 'scale(1.8)', color: '#f7f5ee' }, { transform: 'scale(1)' }], { duration: 600, easing: 'cubic-bezier(.2,1.4,.4,1)' }); buzz([20, 30, 40]); big(g.story && g.cp === GOAL ? tr('Checkpoint {n} !', { n: GOAL }) : ext ? 'In extremis !' : clean ? shout(tr('Sans faute') + (g.perf > 1 ? ' ×' + g.perf : '')) : ZN().name, (ext ? (m > 0 ? tr('À {s} s près', { s: sec(m) }) : tr('Sur l\'élan')) + ', ' : '') + '+' + Math.round(add) + ' s' + (g.risk ? ', points ×2' : ''), !(g.story && g.cp === GOAL) && !ext && !clean); // seul le nom d'ambiance passe en pancarte
     if (gift) pop((ext ? tr('Moins une') : clean ? tr('Sans faute') : tr('{n} s d\'avance', { n: Math.round(ahead) })) + ' +' + fmt(gift), ext ? '#ff3dac' : '#fff07a');
     if (ext) { lastSlo = -9; slowmo(.7); Snd.play('fury'); Snd.slam(1, 300); feel(.6, .09, 18); buzz([40, 30, 120]); } else if (clean) Snd.play('level', Math.min(8, 2 + g.perf)); if (g.story) Story.pass(g.cp); }
   if (!g.daily && !g.rush && !g.story && !g.rec && S.best > 0 && g.score > S.best) { g.rec = true; big('Nouveau record !'); Snd.play('buy'); }
@@ -580,12 +604,12 @@ function traffic(dt, ds) {
     c.oz = over; if (over && g.y < hy) c.min = Math.min(c.min ?? 9, dx - c.w / 2 - halfW());
     if (dz < -c.len / 2 - 1) { c.done = true;
       if (dx < c.w / 2 + 1 && g.y > 0) { act('Survolé', 400, 2, '#66ffb0'); Snd.play('near', g.combo); }
-      else if (!c.jam && c.min < 1.7 && g.inv <= 0) { const tight = c.min < .7, sd = Math.sign(c.x - g.x) || 1, D = g.duo && (c === g.duo.L || c === g.duo.R) ? g.duo : null, duo = D ? ++D.n === 2 : clock - (sd > 0 ? g.sideL : g.sideR) < .3; g[sd > 0 ? 'sideR' : 'sideL'] = duo ? -9 : clock; g.st.near++; gainE(duo ? 30 : tight ? 17 : 11);
+      else if (!c.jam && c.min < 1.7 && g.inv <= 0) { const tight = c.min < .7, sd = Math.sign(c.x - g.x) || 1, D = g.duo && (c === g.duo.L || c === g.duo.R) ? g.duo : null, duo = D ? ++D.n === 2 : clock - (sd > 0 ? g.sideL : g.sideR) < .3; g[sd > 0 ? 'sideR' : 'sideL'] = duo ? -9 : clock; g.st.near++; gainE(duo ? 30 : tight ? 17 : 11, sd);
         if (duo) { act('Trou de souris', D ? DUO.pts : 900, 3, '#fff07a'); bonusT(1); if (D) { big('Au millimètre !'); fovKick = 12; } else slowmo(.35); Snd.play('level', 5); } else { act(tight ? 'Ras la tôle' : 'Frôlé', tight ? 250 : 120, tight ? 2 : 1, tight ? '#ff3dac' : '#29e6ff'); if (tight) bonusT(.3); } Snd.play('near', g.combo, sd * .8); feel(tight ? .3 : .13, tight ? .05 : 0, tight ? 8 : 3.5); lean += sd * (tight ? -.16 : -.07); kickCam(-sd * (tight ? 3.2 : 1.1), 0); if (tight) Snd.play('whoosh', 0, sd * .8); buzz(tight ? 16 : 8); } }
   }
 }
 // Prendre des risques fait gagner du temps, sauf en Story : ni frôlement, ni bonus, ni égout n'y rend du temps, seulement les citernes sous DOGAAN (story = true, #52)
-function bonusT(n, story = false) { const g = G; if (g.coast || g.rush || g.story && !story || g.sw || g.sp) return; g.t += n; const e = $('tPlus'); e.textContent = '+' + sec(n); e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }
+function bonusT(n, story = false) { const g = G; if (g.coast || g.rush || g.story && !story || g.sw || g.sp) return; g.t += n; rechargeVisuelle('chrono', n); const e = $('tPlus'); e.textContent = '+' + sec(n); e.classList.remove('go'); void e.offsetWidth; e.classList.add('go'); }
 function items(dt, ds) {
   const g = G; for (let i = g.items.length - 1; i >= 0; i--) {
     const o = g.items[i]; if (o.v) { if (!g.hang) o.s += o.v * dt; if (!o.said && o.s - g.s < 230) { o.said = true; o.k === 'hangar' ? big('Camion-fusée !', 'Entre dans la remorque') : big('Tremplin !', 'Monte sur le camion'); Snd.play('horn'); } if (o.s > g.cpS[g.cp] - FORK_L - 230 && !g.fly && !g.hang) { g.items.splice(i, 1); continue; } } const dz = o.s - g.s; if (dz < -8) { g.items.splice(i, 1); continue; } if (!o.w !== !g.wr) continue; // la route et la façade ne se ramassent pas l'une depuis l'autre
@@ -722,7 +746,7 @@ function hud() { if (G.sc) return put('time', Story.time(20, G.sc.late ? 8 : 7))
   if (g.rush) { put('cpTxt', S.rush ? tr('Record : {n}', { n: fmt(S.rush) }) : tr('Citerne dorée : +1 s')); L.style.transform = `scaleX(${clamp(g.t / 30, 0, 1).toFixed(3)})`; }
   if (g.sw) { put('cpTxt', tr('Points ×{n}, chrono arrêté', { n: roadF() })); L.style.transform = `scaleX(${clamp((g.s - g.sw.s0) / (g.sw.end - g.sw.s0), 0, 1).toFixed(3)})`; } if (g.sp) { put('cpTxt', tr('Astéroïdes')); L.style.transform = `scaleX(${clamp((g.s - g.sp.s0) / (g.sp.end - g.sp.s0), 0, 1).toFixed(3)})`; } $('hud').classList.toggle('sewer', !!(g.sw || g.sp || g.hang || g.fly));
   css('dog', '--g', Math.round(g.dg > 0 ? g.dg / DOGAAN.dur * 100 : g.dog)); $('dog').classList.toggle('ready', g.dog >= 100); $('dog').classList.toggle('on', g.dg > 0);
-  Rew.hud(); css('boost', '--g', Math.round(g.energy)); css('nrj', '--g', Math.round(g.energy) + '%'); $('nrj').classList.toggle('on', g.boost); $('nrj').classList.toggle('low', g.energy < 12); $('boost').classList.toggle('ready', g.energy >= 12); $('boost').classList.toggle('on', g.boost); css('tach', '--v', Math.round(clamp((g.v - 40) / 130, 0, 1) * 20) * 5 + '%'); $('hud').classList.toggle('fast', g.boost || g.pw.hyper > 0); $('hud').classList.toggle('ram', ramReady()); css('hud', '--k', g.mult);
+  Rew.hud(); css('boost', '--g', Math.round(g.energy)); css('nrj', '--g', Math.round(g.energy) + '%'); const palier = Turbo.niveau(g); if ($('nrj').dataset.level !== String(palier)) { $('nrj').dataset.level = palier; $('boost').dataset.level = palier; Array.from($('nrj').querySelectorAll('.turboLevels b')).forEach((b,i) => b.classList.toggle('on', i < palier)); $('boost').setAttribute('aria-label', tr('Turbo : palier {n}', {n:palier})); } $('nrj').classList.toggle('on', g.boost); $('nrj').classList.toggle('low', g.energy < 12); $('boost').classList.toggle('ready', g.energy >= 12); $('boost').classList.toggle('on', g.boost); css('tach', '--v', Math.round(clamp((g.v - 40) / 130, 0, 1) * 20) * 5 + '%'); $('hud').classList.toggle('fast', g.boost || g.pw.hyper > 0); $('hud').classList.toggle('ram', ramReady()); css('hud', '--k', g.mult);
   if (g.story) put('tag', g.cp + (g.cp < GOAL ? ' / ' + GOAL : ''));
   const act = (g.pw.shield ? 's' : '') + (g.pw.magnet > 0 ? 'm' : ''); if (last.act !== act) { last.act = act; $('active').replaceChildren(...[['shield', g.pw.shield], ['magnet', g.pw.magnet > 0]].filter(q => q[1]).map(([k]) => { const d = document.createElement('div'); d.style.backgroundImage = `url(${badgeUrl[k]})`; d.dataset.k = k; if (POWERS[k].dur) d.append(document.createElement('i')); return d; })); }
   for (const d of $('active').children) if (d.firstChild) d.firstChild.style.transform = `scaleX(${Math.min(1, g.pw[d.dataset.k] / POWERS[d.dataset.k].dur)})`;
@@ -732,7 +756,7 @@ function hud() { if (G.sc) return put('time', Story.time(20, G.sc.late ? 8 : 7))
   if (g.dead) h = Rew.on ? '' : Rew.hint(); document.body.classList.toggle('ko', !!g.dead);
   if (h) $('hint').textContent = tr(h); $('hint').classList.toggle('on', !!h);
 }
-function setMode(m) { if ($('optionsPanel').open) $('optionsPanel').close(); doubleTap.reset(); if (m !== 'run' && m !== 'count') keys.clear(); mode = m; document.body.dataset.mode = m; $('over').hidden = m !== 'over'; $('pause').hidden = m !== 'pause'; $('tuto').hidden = m !== 'tuto'; $('log').hidden = true; $('logBtn').hidden = $('logBtn2').hidden = !Story.log.length; Snd.lvl = m === 'run' || m === 'count' ? 1 : 0; const f = { menu: 'play', over: 'again', pause: 'resume', tuto: 'tutoOk' }[m]; if (f) $(f).focus({ preventScroll: true }); else if (document.activeElement) document.activeElement.blur(); }
+function setMode(m) { if (m !== 'run') { RechargeFX.efface(); OndeTurbo.efface(); } if ($('optionsPanel').open) $('optionsPanel').close(); doubleTap.reset(); if (m !== 'run' && m !== 'count') keys.clear(); mode = m; document.body.dataset.mode = m; $('over').hidden = m !== 'over'; $('pause').hidden = m !== 'pause'; $('tuto').hidden = m !== 'tuto'; $('log').hidden = true; $('logBtn').hidden = $('logBtn2').hidden = !Story.log.length; Snd.lvl = m === 'run' || m === 'count' ? 1 : 0; const f = { menu: 'play', over: 'again', pause: 'resume', tuto: 'tutoOk' }[m]; if (f) $(f).focus({ preventScroll: true }); else if (document.activeElement) document.activeElement.blur(); }
 let cd = 0;
 function start(daily = false) {
   Snd.init(); const D = daily === true ? dayInfo() : null, rush = daily === 'rush', story = daily === 'story'; if (D) carI = D.car; else if (G.daily || rush || story) carI = myCar(); if (!D && !S.cars.includes(CARS[carI].id)) return; newGame(false, D, rush, story); if (!D) seed = Math.random() * 1000; zc.init = false; Snd.zone = 0; last.fk = false; Snd.startRun(); lag = lean = wheelie = sq = sqv = 0; $('word').classList.remove('go'); $('banked').classList.remove('go'); camX = 0; keys.clear(); boosters.clear(); touch.id = null; trauma = 0; sway = swv = camV = 0; Snd.moto = moto(); $('tag').hidden = !moto() && !story; $('tag').textContent = tr('Moto ×2'); delete last.tag; $('hud').classList.toggle('story', story); Story.leave(); Rew.reset(); if (story) Story.start(); $('dog').hidden = rush; $('whl').hidden = !moto(); kx = kvx = ky = kvy = sloT = shotK = 0; duoF = 1; lastSlo = lastBoom = lastPow = serieT = clock - 9; $('pops').replaceChildren(); $('big').classList.remove('go'); setMode('count'); cd = 3.2; cdN = 4; buildPath(); hud();
@@ -934,7 +958,7 @@ function tick(raw, now = performance.now()) {
   Snd.power(mode === 'run' && G.dg > 0 && !Rew.on, G.dog > 0);
   if (Snd.sons?.['avant-choc']) Snd.avantChoc(dangerSonore());
   if (mode === 'run' || mode === 'count') { hud(); Snd.drive(G.v, G.boost || G.pw.hyper > 0, !G.dead && !Rew.on && G.sc?.st !== 'hit', G.skid || 0, G.y > .5); }
-  draw(raw); Tuto.check();
+  draw(raw); if (mode === 'run' && !G.dead && !Rew.on && !G.sc) RechargeFX.affiche(now, origineRecharge, {reduit:S.calm, leger:HEAVY()}); else { RechargeFX.efface(); OndeTurbo.efface(); } if (S.calm) OndeTurbo.efface(); Tuto.check();
 }
 addEventListener('resize', () => GFX.r && fit());
 (async () => {
