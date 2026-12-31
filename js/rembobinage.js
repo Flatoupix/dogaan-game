@@ -35,7 +35,7 @@ const Rew = {
     if (this.on || this.ask) return; if (!this.ready()) { if (mode === 'run' && !G.sc) Snd.play('no'); return; }
     this.ptr = ptr; if (G.dead && this.wait > REW.wait - REW.hold) { this.ask = true; return; }
     this.slowOff(); this.fatal = !!G.dead; this.on = true; this.back = this.due = this.off = this.run = this.snd = 0; this.d = this.wreck.length ? 0 : this.acc; this.pace = this.wreck.reduce((a, w) => a + w.d, 0) / REW.crash;
-    stopUntil = sloT = 0; G.duo = null; $('big').classList.remove('go'); $('pops').replaceChildren(); Snd.play('rewind'); sfx('act', 'ギュギュギュ', innerWidth > innerHeight ? 24 : 50, innerWidth > innerHeight ? 42 : 30, -8, false, 900); buzz([12, 20, 12, 20, 12]);
+    stopUntil = sloT = 0; G.duo = null; $('big').classList.remove('go'); $('pops').replaceChildren(); if (!(this.fatal && this.wreck.length && Snd.reboursCrash(REW.crash))) Snd.play('rewind'); sfx('act', 'ギュギュギュ', innerWidth > innerHeight ? 24 : 50, innerWidth > innerHeight ? 42 : 30, -8, false, 900); buzz([12, 20, 12, 20, 12]);
   },
   canSlow() { return mode === 'run' && !G.dead && !G.sc && !this.on && this.left > REW.min + .2; },
   slow() { // un appel lance le ralenti, le suivant l'arrête
@@ -52,7 +52,7 @@ const Rew = {
     const d = k - this.off; this.off = k; headAcc -= curve(G.s) * G.v * d; G.s -= G.v * d; G.x -= G.vx * d; for (const c of [...G.cars, ...G.bits]) c.s -= c.v * d;
   },
   put(p, t) { G = { ...p.run, fx: [], bits: p.bits || [], rings: [], t, rec: G.rec, lastTick: G.lastTick, cine: G.cine }; headAcc = p.head; this.due -= this.d; this.d = p.d; },
-  impact() { Snd.hush(false); Snd.play('crash'); trauma = Math.max(trauma, .8); kickCam(0, -5); sqv -= 4; buzz([60, 40, 80]); this.d += this.acc; this.due = 0; }, // le choc se ressent une seconde fois, à l'envers
+  impact() { Snd.hush(false); trauma = Math.max(trauma, .8); kickCam(0, -5); sqv -= 4; buzz([60, 40, 80]); this.d += this.acc; this.due = 0; }, // le choc se ressent une seconde fois, à l'envers
   play(raw) {
     this.slide(0); if ((this.snd += raw) > 1.15) { this.snd = 0; Snd.play('rewind'); }
     if (this.wreck.length) this.due += raw * this.pace; else { this.run += raw; this.due += raw * REW.rate * Math.min(1, .25 + this.run / REW.ramp); }
@@ -67,7 +67,7 @@ const Rew = {
     if (this.on && (this.wreck.length || this.tape.length)) this.slide(this.due);
     trauma = Math.max(trauma, .12); U.uS.value = G.s; buildPath();
   },
-  stop() { this.ask = false; if (!this.on) return; this.slide(0); this.on = false; this.ptr = null; if (!this.back) return; this.acc = 0; this.wreck = []; if (this.fatal) G.cleanS = G.s; lastSlo = -9; slowmo(.9); if (G.story) Story.rewound(); },
+  stop() { this.ask = false; if (!this.on) return; this.slide(0); this.on = false; this.ptr = null; Snd.coupeInverse(); if (!this.back) return; this.acc = 0; this.wreck = []; if (this.fatal) G.cleanS = G.s; lastSlo = -9; slowmo(.9); if (G.story) Story.rewound(); },
   hint: () => Rew.ready() ? device === 'key' ? tr('Maintiens {key} pour rembobiner', { key: nomTouche('rembobiner') }) : swipeRew() ? 'Glisse vers le bas ou maintiens ◀\uFE0E◀\uFE0E pour rembobiner' : 'Maintiens ◀\uFE0E◀\uFE0E pour rembobiner' : '',
   hud() { css('temps', '--g', Math.round(this.left / this.max() * 100) + '%'); css('temps', '--m', Math.round(REW.min / this.max() * 100) + '%'); $('temps').classList.toggle('on', this.slo || this.on); $('hud').classList.toggle('lent', this.slo); $('slo').classList.toggle('ready', this.canSlow()); $('slo').classList.toggle('on', this.slo); $('rew').classList.toggle('ready', this.ready()); $('rew').classList.toggle('on', this.on || this.ask); },
 };

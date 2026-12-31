@@ -10,8 +10,8 @@ const KEY = 'caraddict', SAVE_V = 1;
 // w = répliques du rembobinage dites, end = vraie fin atteinte, sp = Astéroïdes déjà visités, n = défaites depuis la fin
 const freshHist = () => ({ v: 0, nw: [], l: 0, r: [], d: [], a: [], t: [], w: 0, end: 0, n: 0 });
 const freshStory = () => ({ car: 'vx', up: { v: 0, a: 0, d: 0, m: 0 }, cp: 0, dist: 0, best: 0, runs: 0, h: freshHist() }); // progression du mode Story ; les éclats (S.bank) sont communs aux deux modes
-const fresh = () => ({ v: SAVE_V, mode: 'story', story: freshStory(), best: 0, dist: 0, bank: 0, cars: ['vx', 'ron'], car: 'vx', runs: 0, mi: 3, act: [{ m: 0, t: 0 }, { m: 1, t: 0 }, { m: 2, t: 0 }], day: '', streak: 0, mute: false, musicMute: false, fxMute: false, duoCam: 'profil', cine: true, swipe: 'rembobinage', cmd: 'gestes', clavier: Clavier.defauts(), btn: true, gfx: 'Auto', calm: matchMedia('(prefers-reduced-motion: reduce)').matches });
-let S = (() => { if (typeof Benchmark !== 'undefined' && Benchmark.enfant) return fresh(); for (const k of [KEY, KEY + '.bak']) try { const d = JSON.parse(localStorage.getItem(k)); if (d && d.v <= SAVE_V && Array.isArray(d.cars) && Array.isArray(d.act)) { const { style, nd, real, calm, ...o } = d; const f = freshStory(), { bank: old = 0, ...t } = o.story || {}; const musicMute = o.musicMute ?? !!o.mute, fxMute = o.fxMute ?? !!o.mute; return { ...fresh(), ...o, musicMute, fxMute, mute: musicMute && fxMute, clavier: Clavier.normalise(o.clavier), bank: (o.bank || 0) + old, mode: o.mode || 'arcade', story: { ...f, ...t, up: { ...f.up, ...t.up }, h: { ...f.h, ...t.h } }, cars: d.cars.includes('ron') ? d.cars : [...d.cars, 'ron'] }; } } catch { } return fresh(); })();
+const fresh = () => ({ v: SAVE_V, mode: 'story', story: freshStory(), best: 0, dist: 0, bank: 0, cars: ['vx', 'ron'], car: 'vx', runs: 0, mi: 3, act: [{ m: 0, t: 0 }, { m: 1, t: 0 }, { m: 2, t: 0 }], day: '', streak: 0, mute: false, musicMute: false, fxMute: false, musicVol: 1, fxVol: 1, duoCam: 'profil', cine: true, swipe: 'rembobinage', cmd: 'gestes', clavier: Clavier.defauts(), btn: true, gfx: 'Auto', calm: matchMedia('(prefers-reduced-motion: reduce)').matches });
+let S = (() => { if (typeof Benchmark !== 'undefined' && Benchmark.enfant) return fresh(); for (const k of [KEY, KEY + '.bak']) try { const d = JSON.parse(localStorage.getItem(k)); if (d && d.v <= SAVE_V && Array.isArray(d.cars) && Array.isArray(d.act)) { const { style, nd, real, calm, ...o } = d; const f = freshStory(), { bank: old = 0, ...t } = o.story || {}; const musicMute = o.musicMute ?? !!o.mute, fxMute = o.fxMute ?? !!o.mute; const volume = v => typeof v === 'number' && Number.isFinite(v) ? Math.max(.1, Math.min(1, v)) : 1; return { ...fresh(), ...o, musicMute, fxMute, musicVol: volume(o.musicVol), fxVol: volume(o.fxVol), mute: musicMute && fxMute, clavier: Clavier.normalise(o.clavier), bank: (o.bank || 0) + old, mode: o.mode || 'arcade', story: { ...f, ...t, up: { ...f.up, ...t.up }, h: { ...f.h, ...t.h } }, cars: d.cars.includes('ron') ? d.cars : [...d.cars, 'ron'] }; } } catch { } return fresh(); })();
 // style, nd et real : réglages des anciens styles, ignorés. story.bank : ancienne bourse de la Story, versée une seule fois dans la bourse commune (la clé disparaît à la sauvegarde suivante)
 function save() { if (Benchmark.enfant) return; try { const o = localStorage.getItem(KEY); if (o) localStorage.setItem(KEY + '.bak', o); localStorage.setItem(KEY, JSON.stringify(S)); } catch { } }
 
@@ -386,7 +386,7 @@ function crash(c) {
   }
   if (RAM.keep[c.k] && (ramReady() || !moto() && G.boostT > 0 && c.k === 'bike')) return ram(c);
   const hard = G.v >= WRECK.v; if (!hard) ono('ドガァン', c.x, 2.2, -4, 1.4); launch(c, 1); if (hard) wreck(c); else G.v = Math.max(42, G.v * .42); G.boostT = 0; G.boost = G.latch = false; G.spin = (Math.random() < .5 ? -1 : 1) * .9; lose();
-  bits(c.x, .8, c.s, G.v * .9, 12, 8, c.c || [.6, .6, .65]); fire(c.x, 1, c.s, G.v * .9, 2, .7, 1, 0, 3); fire(c.x, 1, c.s, G.v * .9, 2.2, .45); kickCam(-(Math.sign(c.x - G.x) || 1) * 8, -5); lastSlo = -9; slowmo(hard ? 1.2 : .7); feel(1, hard ? .22 : .13, 0); Snd.slam(hard ? 2 : 1.3, 220); lag = -1.2; sqv -= 5; Snd.play('crash'); buzz(hard ? [120, 40, 90, 40, 60] : [60, 40, 80]);
+  bits(c.x, .8, c.s, G.v * .9, 12, 8, c.c || [.6, .6, .65]); fire(c.x, 1, c.s, G.v * .9, 2, .7, 1, 0, 3); fire(c.x, 1, c.s, G.v * .9, 2.2, .45); kickCam(-(Math.sign(c.x - G.x) || 1) * 8, -5); lastSlo = -9; slowmo(hard ? 1.2 : .7); feel(1, hard ? .22 : .13, 0); Snd.slam(hard ? 2 : 1.3, 220); lag = -1.2; sqv -= 5; Snd.play('crash', hard ? 1 : 0); buzz(hard ? [120, 40, 90, 40, 60] : [60, 40, 80]);
   G.dead = Math.sign(G.x - c.x) || 1; Rew.hurt(); Snd.hush(true); if (G.story) Story.hushVoice(); // une seule vie, en voiture comme à moto : seul le rembobinage défait l'accident
 }
 function launch(c, p) { c.fly = { vx: (c.x - G.x) * 5 + (Math.random() - .5) * 8, vy: 9 * p + Math.random() * 4, rx: Math.random() * 7 - 3.5, rz: Math.random() * 9 - 4.5, y: 0, a: 0, b: 0 }; c.v = G.v * 1.12 + 12; c.done = true; c.jam = false; }
@@ -779,13 +779,21 @@ function refresh() {
   { const v = S.calm ? 'fixe' : S.duoCam === 'proche' ? 'rapprochée' : 'de profil', full = tr('Trou de souris : caméra {view}', { view: tr(v) }); $('duoBtn').textContent = full; $('duoBtn2').textContent = tr('Caméra : {view}', { view: tr(S.calm ? v : S.duoCam) }); $('duoBtn2').setAttribute('aria-label', full); for (const i of ['duoBtn', 'duoBtn2']) { $(i).disabled = moto() && S.calm; if (!moto()) { $(i).textContent = tr('Ralenti des frôlements : {state}', { state: tr(S.cine ? 'activé' : 'désactivé') }); $(i).removeAttribute('aria-label'); } } } // un seul bouton : la caméra à moto, le ralenti en voiture
   for (const i of ['cmdBtn', 'cmdBtn2']) $(i).textContent = tr('Commandes : {mode}', { mode: tr(S.cmd) });
   for (const i of ['swipeBtn', 'swipeBtn2']) { $(i).hidden = !moto() || !gest(); $(i).textContent = tr('Glisser vers le bas : {action}', { action: tr(S.swipe) }); }
-  for (const [ids, off, label] of [[['musicBtn', 'musicBtn2'], S.musicMute, S.musicMute ? 'Musique : coupée' : 'Musique : activée'], [['sndBtn', 'sndBtn2'], S.fxMute, S.fxMute ? 'Effets : coupés' : 'Effets : activés']]) for (const i of ids) { $(i).textContent = tr(label); $(i).setAttribute('aria-pressed', !off); } for (const i of ['hudBtn', 'hudBtn2']) $(i).textContent = tr(S.btn ? 'Boutons : affichés' : 'Boutons : masqués'); for (const i of ['gfxBtn', 'gfxBtn2']) $(i).textContent = tr('Qualité : {level}', { level: tr(S.gfx) }); for (const i of ['tutoBtn', 'tutoBtn2']) $(i).textContent = tr(S.tuto ? 'Tutoriels : activés' : 'Tutoriels : désactivés'); fullLabel(); clavierLabels();
+  for (const [ids, off, label] of [[['musicBtn', 'musicBtn2'], S.musicMute, S.musicMute ? 'Musique : coupée' : 'Musique : activée'], [['sndBtn', 'sndBtn2'], S.fxMute, S.fxMute ? 'Effets : coupés' : 'Effets : activés']]) for (const i of ids) { $(i).textContent = tr(label); $(i).setAttribute('aria-pressed', !off); } audioJauges(); for (const i of ['hudBtn', 'hudBtn2']) $(i).textContent = tr(S.btn ? 'Boutons : affichés' : 'Boutons : masqués'); for (const i of ['gfxBtn', 'gfxBtn2']) $(i).textContent = tr('Qualité : {level}', { level: tr(S.gfx) }); for (const i of ['tutoBtn', 'tutoBtn2']) $(i).textContent = tr(S.tuto ? 'Tutoriels : activés' : 'Tutoriels : désactivés'); fullLabel(); clavierLabels();
 }
 // En Story, seulement les voitures déjà débloquées : pas de moto, pas d'achat
 const rides = id => S.mode !== 'story' || S.cars.includes(id) && !CARS.find(c => c.id === id)?.moto;
 function setGame(m) { Snd.init(); S.mode = m; carI = myCar(); save(); Snd.play('ui'); refresh(); }
 function pick(d) { Snd.init(); do carI = (carI + d + CARS.length) % CARS.length; while (!rides(CARS[carI].id)); if (S.cars.includes(CARS[carI].id)) { (S.mode === 'story' ? S.story : S).car = CARS[carI].id; save(); } Snd.play('ui'); refresh(); }
-function audioSettings() { S.mute = S.musicMute && S.fxMute; Snd.muteMusic(S.musicMute); Snd.muteEffects(S.fxMute); save(); refresh(); }
+function audioSettings() { S.mute = S.musicMute && S.fxMute; Snd.muteMusic(S.musicMute, S.musicVol); Snd.muteEffects(S.fxMute, S.fxVol); save(); refresh(); }
+function audioJauges() {
+  for (const e of document.querySelectorAll('.volumeRange')) {
+    const k = e.dataset.volume, n = S[k + 'Mute'] ? 0 : Math.round(S[k + 'Vol'] * 10);
+    e.value = n; e.setAttribute('aria-valuetext', n * 10 + ' %');
+    const cadre = e.parentElement; cadre.querySelector('output').textContent = n * 10 + ' %';
+    Array.from(cadre.querySelectorAll('.volumeSegments i')).forEach((q, i) => q.classList.toggle('on', i < n));
+  }
+}
 function toggleSound() { S.musicMute = S.fxMute = !S.mute; audioSettings(); } // M et le bouton du titre restent le raccourci global
 function toggleMusic() { S.musicMute = !S.musicMute; audioSettings(); }
 function toggleEffects() { S.fxMute = !S.fxMute; audioSettings(); }
@@ -860,6 +868,10 @@ function fullLabel() { for (const i of ['fullBtn', 'fullBtn2']) { $(i).hidden = 
 document.addEventListener('fullscreenchange', fullLabel);
 for (const i of ['fullBtn', 'fullBtn2']) on(i, () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen({ navigationUI: 'hide' })).catch(() => { }); Snd.play('ui'); });
 for (const i of ['gfxBtn', 'gfxBtn2']) on(i, () => { S.gfx = LEVELS[(LEVELS.indexOf(S.gfx) + 1) % LEVELS.length]; save(); setQuality(); refresh(); Snd.play('ui'); });
+for (const e of document.querySelectorAll('.volumeRange')) e.addEventListener('input', () => {
+  const k = e.dataset.volume, n = Number(e.value); if (n > 0) S[k + 'Vol'] = n / 10;
+  S[k + 'Mute'] = n === 0; audioSettings();
+});
 for (const i of ['musicBtn', 'musicBtn2']) on(i, toggleMusic); for (const i of ['sndBtn', 'sndBtn2']) on(i, toggleEffects); for (const i of ['hudBtn', 'hudBtn2']) on(i, () => { S.btn = !S.btn; save(); refresh(); Snd.play('ui'); });
 
 for (const button of document.querySelectorAll('[data-lang]')) button.addEventListener('click', () => {
@@ -897,6 +909,21 @@ function frame(now) {
   adaptQuality(raw);
   tick(raw, now);
 }
+// Pré-écoute de freinage si la collision paraît imminente. Ce calcul ne modifie aucune décision de physique.
+function dangerSonore(g = G) {
+  if (mode !== 'run' || g.dead || Rew.on || g.wr || g.fly || g.hang || g.sp || g.sc || g.y > .3 || g.inv > 0 || g.safe > 0 || g.dg > 0 || g.pw.hyper > 0 || g.pw.shield || moto()) return null;
+  let meilleur = null;
+  for (const c of g.cars) {
+    if (c.done || c.fly || c.jam && (g.rush || g.J?.wall) || RAM.keep[c.k] && (ramReady() || g.boostT > 0 && c.k === 'bike')) continue;
+    const rel = g.v - c.v, distance = c.s - g.s - c.len / 2 - 2.05;
+    if (rel <= 0 || distance <= 0) continue;
+    const ttc = distance / rel;
+    if (ttc > .40 || ttc < .06 || meilleur && ttc >= meilleur.ttc) continue;
+    const x = clamp(g.x + g.vx * ttc, -8.45, 8.45);
+    if (Math.abs(c.x - x) < (c.w / 2 + halfW()) * .88) meilleur = { c, ttc };
+  }
+  return meilleur;
+}
 function tick(raw, now = performance.now()) {
   { const f = G.duo ? G.duo.f : G.wr ? wrF() : 1; duoF += (f - duoF) * (1 - Math.exp(-raw * (G.duo ? 22 : G.wr ? 12 : 7))); }
   const cam = sloT > 0 ? 1 - .8 * Math.pow(sloT / sloD, .6) : 1; sloT = Math.max(0, sloT - (now < stopUntil ? 0 : raw));
@@ -905,7 +932,8 @@ function tick(raw, now = performance.now()) {
   if (Rew.on) Rew.play(raw); else if (mode !== 'over' && !G.dead) { let r = dt; while (r > .0001) { const h = Math.min(r, 1 / 60); step(h); r -= h; if (mode === 'over' || G.dead) break; } } else { if (mode === 'run' && (Rew.wait -= raw) <= 0) over(); const d = mode === 'run' ? dt : raw; G.v *= Math.exp(-d * 2); G.s = Math.min(G.s + G.v * d, G.cpS[G.cp] - 4); if (G.dead) { G.fall += (-G.dead * 1.45 - G.fall) * (1 - Math.exp(-d * 8)); G.wa *= Math.exp(-d * 6); traffic(d, 0); if (G.crush) wreckStep(d); } U.uS.value = G.s; buildPath(); stepFx(d); if (mode === 'run') Rew.recWreck(d); }
   if (mode === 'run') { Snd.lvl = G.boost || G.pw.hyper > 0 ? 1.6 : G.mult >= 3 ? 1.2 : 1; Snd.lead = G.pw.hyper > 0 ? 2 : G.mult >= 4 ? 1 : 0; }
   Snd.power(mode === 'run' && G.dg > 0 && !Rew.on, G.dog > 0);
-  if (mode === 'run' || mode === 'count') { hud(); Snd.drive(G.v, G.boost || G.pw.hyper > 0, G.sc?.st !== 'hit', G.skid || 0, G.y > .5); }
+  if (Snd.sons?.['avant-choc']) Snd.avantChoc(dangerSonore());
+  if (mode === 'run' || mode === 'count') { hud(); Snd.drive(G.v, G.boost || G.pw.hyper > 0, !G.dead && !Rew.on && G.sc?.st !== 'hit', G.skid || 0, G.y > .5); }
   draw(raw); Tuto.check();
 }
 addEventListener('resize', () => GFX.r && fit());
@@ -915,5 +943,5 @@ addEventListener('resize', () => GFX.r && fit());
   try { initGfx(gl); } catch (e) { if(Benchmark.enfant)Benchmark.message('erreur',null); console.error(e); window.DogaanTitle?.cancel(); window.DogaanTrailer?.cancel(); $('fail').hidden = false; return; }
   gl.addEventListener('webglcontextlost', e => { e.preventDefault(); if (Benchmark.enfant) { Benchmark.message('erreur',null); return; } if (mode === 'run') pause(); }); gl.addEventListener('webglcontextrestored', () => { GFX.w = 0; resizeGfx(); });
   if (Benchmark.enfant) { Benchmark.demarrerEnfant(); return; }
-  Benchmark.monter(); Snd.muteMusic(S.musicMute); Snd.muteEffects(S.fxMute); GFX.calm = S.calm; setQuality(); menu(); daily(); window.DogaanTitle?.ready({music:()=>{Snd.init();Snd.track(0);},muted:()=>S.mute,toggle:()=>toggleSound()}); requestAnimationFrame(frame);
+  Benchmark.monter(); Snd.muteMusic(S.musicMute, S.musicVol); Snd.muteEffects(S.fxMute, S.fxVol); GFX.calm = S.calm; setQuality(); menu(); daily(); window.DogaanTitle?.ready({music:()=>{Snd.init();Snd.track(0);},muted:()=>S.mute,toggle:()=>toggleSound()}); requestAnimationFrame(frame);
 })();
