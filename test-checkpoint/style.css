@@ -504,6 +504,7 @@ body:not(.few) #nrj,[data-mode=pause] #jauges{display:none}
 #optionsClose{min-width:94px;min-height:44px;padding:0 14px;font-weight:900;background:var(--pink);color:#fff;clip-path:polygon(8px 0,100% 0,100% 100%,0 100%,0 8px)}
 .options-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:16px}
 .optionGroup{display:grid;align-content:start;border:1px solid #ffffff40;background:#141416}
+.optionGroup>small{display:block;padding:8px 10px 12px;font-size:12px;line-height:1.45;color:#c5c3bf;border-bottom:1px solid #ffffff26;overflow-wrap:anywhere}
 .optionGroup h3{line-height:1.2;font-size:16px;font-weight:900;font-style:italic;letter-spacing:.045em;text-transform:uppercase;color:var(--night);background:var(--ink);padding:8px 10px}
 .optionGroup>button,#optionsLegal>button,.optionsKeys>summary{display:flex;align-items:center;justify-content:space-between;text-align:left;width:100%;min-height:44px;padding:9px 10px;font-size:14px;font-weight:700;line-height:1.2;white-space:normal;text-decoration:none;border-bottom:1px solid #ffffff26;overflow-wrap:anywhere;gap:8px}
 .optionGroup>button::after,#optionsLegal>button::after{content:'›';font-size:20px;line-height:1;color:#f8f7f3;flex:none}

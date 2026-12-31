@@ -292,33 +292,54 @@ void main(){ if(vD>uFk.x) discard; float x=vL.x,s=vL.z;
 }` }));
   m.frustumCulled = false; m.renderOrder = 0; scene.add(m); world.push(m);
 }
-// ---- Égouts : tunnel de briques fermé. Aux embranchements il se dédouble, avec un pilier plein au milieu.
-let tunnel;
+// ---- Égouts : deux demi-voûtes jointives et un séparateur continu, jamais une fente vers l'autre branche.
+let tunnel, tunnelCap;
 {
-  const prof = [[-.01, 0, 0], [-1, 0, 0], [-7.6, 0, 0], [-8.7, -.12, 0], [-9.3, .5, 1], [-10.3, 1.6, 1], [-10.5, 4.6, 1], [-8.8, 7.4, 1], [-4.6, 9.1, 1], [-.01, 9.5, 1]], pil = [[-1, 0, 2], [-1, 9.5, 2]];
-  const pos = [], idx = [], au = [], at = [], R = 118, strip = (P, w0) => { for (let c = 0; c < P.length - 1; c++) for (let r = 0; r < R; r++) { const a = w0 + r * P.length + c, b = a + P.length; idx.push(a, a + 1, b, a + 1, b + 1, b); } };
-  for (const q of [-1, 1]) for (const P of [prof, pil]) { const w0 = pos.length / 3; let len = [0]; for (let c = 1; c < P.length; c++) len.push(len[c - 1] + Math.hypot(P[c][0] - P[c - 1][0], P[c][1] - P[c - 1][1]));
-    for (let r = 0; r <= R; r++) { const z = r < 6 ? 24 - r * 4 : -Math.pow((r - 6) / (R - 6), 1.35) * 505; P.forEach(([x, y, t], c) => { pos.push(-q * x, y, z); au.push(len[c]); at.push(t); }); } strip(P, w0); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aU', new THREE.Float32BufferAttribute(au, 1)); g.setAttribute('aT', new THREE.Float32BufferAttribute(at, 1)); g.setIndex(idx);
+  const prof = [[0, 0, 0], [-1, 0, 0], [-7.6, 0, 0], [-8.7, -.12, 0], [-9.3, .5, 1], [-10.3, 1.6, 1], [-10.5, 4.6, 1], [-8.8, 7.4, 1], [-4.6, 9.1, 1], [0, 9.5, 1]];
+  // q est explicite aux arêtes x=0 : sign(x) y perdrait le décalage quand les branches s'écartent.
+  const pos = [], idx = [], aq = [], at = [], R = 118;
+  const strip = (P) => {
+    const w0=pos.length/3, n=P.length;
+    for (let r=0;r<=R;r++) {
+      const z=r<6 ? 24-r*4 : -Math.pow((r-6)/(R-6),1.35)*505;
+      for (const [x,y,t,q] of P) { pos.push(x,y,z); aq.push(q); at.push(t); }
+    }
+    for (let c=0;c<n-1;c++) for (let r=0;r<R;r++) { const a=w0+r*n+c,b=a+n; idx.push(a,a+1,b,a+1,b+1,b); }
+  };
+  for (const q of [-1,1]) {
+    strip(prof.map(([x,y,t])=>[-q*x,y,t,q]));
+    // La paroi intérieure relie exactement le sol et la voûte, du même côté que sa branche.
+    strip([[0,0,2,q],[0,9.5,2,q]]);
+  }
+  // Fermeture horizontale de la masse centrale. Les quatre surfaces se recouvrent aux arêtes, même en courbe.
+  strip([[0,0,2,-1],[0,0,2,1]]);
+  strip([[0,9.5,2,-1],[0,9.5,2,1]]);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aQ',new THREE.Float32BufferAttribute(aq,1));g.setAttribute('aT',new THREE.Float32BufferAttribute(at,1));g.setIndex(idx);
   tunnel = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: U, side: THREE.DoubleSide,
-    vertexShader: BEND + `uniform float uS; attribute float aT; varying vec3 vL; varying float vD,vF,vT; void main(){ vD=-position.z; vF=fw(vD); vec3 p=position; vT=aT; if(aT>1.5) p.y*=clamp(vF*.7-.05,0.,1.); vL=vec3(p.xy,mod(uS,960.)-p.z); p.x+=sign(p.x)*vF-uFk.w; gl_Position=projectionMatrix*viewMatrix*vec4(bend(p),1.); }`,
+    vertexShader: BEND + `uniform float uS; attribute float aT,aQ; varying vec3 vL; varying float vD,vF,vT; void main(){ vD=-position.z; vF=fw(vD); vec3 p=position; vT=aT; vL=vec3(p.xy,mod(uS,960.)-p.z); p.x+=aQ*vF-uFk.w; gl_Position=projectionMatrix*viewMatrix*vec4(bend(p),1.); }`,
     fragmentShader: `
 varying vec3 vL; varying float vD,vF,vT;
 void main(){ float s=vL.z;
+  if(vT>1.5 && vF<.015) discard; // pas de mur invisible dans le tunnel encore commun
   float ax=abs(vL.x);
   float lane=max(step(abs(ax-4.7),.12),step(ax,.12)*step(vF,.02));
   float mark=max(step(7.5,ax),lane*step(fract(s/12.),.5)*(1.-smoothstep(60.,120.,vD)));
   if(vT>.02){
     float span=abs(fract(s/16.+.5)-.5);
     bool rib=span<.036 && vD<145.;
-    bool light=span>.31 && abs(vL.y-5.2)<.32;
+    bool light=vT<1.5 && span>.31 && abs(vL.y-5.2)<.32;
     mark=rib || light || vL.y<1. || abs(vL.y-7.4)<.085?1.:0.;
   }
   gl_FragColor=vec4(vec3(step(.5,mark)),0.);
 }` }));
   tunnel.frustumCulled = false; tunnel.visible = false; scene.add(tunnel);
+  // Les portails transparents sont devant un tympan opaque : même les angles hors de leur ouverture sont fermés.
+  // Pas d'objet ajouté sur la chaussée, le tympan est exactement au changement de salle.
+  tunnelCap = new THREE.Mesh(new THREE.PlaneGeometry(1,10.1),new THREE.ShaderMaterial({uniforms:U,side:THREE.DoubleSide,
+    vertexShader:BEND+`varying vec2 vU;void main(){vU=uv;vec4 p=modelMatrix*vec4(position,1.);gl_Position=projectionMatrix*viewMatrix*vec4(bend(p.xyz),1.);}`,
+    fragmentShader:`varying vec2 vU;void main(){float stripe=step(.93,vU.y);gl_FragColor=vec4(vec3(stripe),0.);}`}));
+  tunnelCap.frustumCulled=false;tunnelCap.visible=false;scene.add(tunnelCap);
 }
-
 // ---------------------------------------------------------------- Voitures du garage
 const CARS = [
   { id: 'vx', name: 'Vector 84', price: 0, wing: 1, speed: 1,    grip: 1,    turbo: 1,    desc: 'Équilibrée, idéale pour débuter' },
