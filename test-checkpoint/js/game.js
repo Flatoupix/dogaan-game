@@ -827,7 +827,7 @@ function hud() { if (G.sc) return put('time', Story.time(20, G.sc.late ? 8 : 7))
 function setMode(m) { if (m !== 'run') { annuleTurboGeste(); boostAppui=null; RechargeFX.efface(); OndeTurbo.efface(); } if ($('optionsPanel').open) $('optionsPanel').close(); if ($('defisPanel').open) $('defisPanel').close(); doubleTap.reset(); if (m !== 'run' && m !== 'count') keys.clear(); mode = m; document.body.dataset.mode = m; $('over').hidden = m !== 'over'; $('pause').hidden = m !== 'pause'; $('tuto').hidden = m !== 'tuto'; $('log').hidden = true; $('logBtn').hidden = $('logBtn2').hidden = !Story.log.length; Snd.lvl = m === 'run' || m === 'count' ? 1 : 0; const f = { menu: 'play', over: 'again', pause: 'resume', tuto: 'tutoOk' }[m]; if (f) $(f).focus({ preventScroll: true }); else if (document.activeElement) document.activeElement.blur(); }
 let cd = 0;
 function start(daily = false) {
-  Snd.init(); const e = typeof daily === 'string' && daily.startsWith('defi:') ? Defis.get(daily.slice(5)) : null, D = e ? {defi:e.id, seed:e.seed, z:e.zone, bend:e.seed % 1000,car:CARS.findIndex(c=>c.id===e.voiture)} : daily === true ? dayInfo() : null, rush = daily === 'rush', story = daily === 'story'; if (D) carI = D.car; else if (G.daily || G.defi || rush || story) carI = myCar(); if (!D && !S.cars.includes(CARS[carI].id)) return; newGame(false, D, rush, story, $('startCheckpoint').value); if (!D) seed = Math.random() * 1000; zc.init = false; Snd.zone = 0; last.fk = false; Snd.startRun(); lag = lean = wheelie = sq = sqv = 0; $('word').classList.remove('go'); $('banked').classList.remove('go'); camX = 0; keys.clear(); boosters.clear(); touch.id = null; trauma = 0; sway = swv = camV = 0; Snd.moto = moto(); $('tag').hidden = !moto() && !story; $('tag').textContent = tr('Moto ×2'); delete last.tag; $('hud').classList.toggle('story', story); Story.leave(); Rew.reset(); if (story) Story.start(); $('dog').hidden = rush; $('whl').hidden = !moto(); kx = kvx = ky = kvy = sloT = shotK = 0; duoF = 1; lastSlo = lastBoom = lastPow = serieT = clock - 9; $('pops').replaceChildren(); $('big').classList.remove('go'); setMode('count'); cd = 3.2; cdN = 4; buildPath(); hud();
+  Snd.init(); const e = typeof daily === 'string' && daily.startsWith('defi:') ? Defis.get(daily.slice(5)) : null, D = e ? {defi:e.id, seed:e.seed, z:e.zone, bend:e.seed % 1000,car:CARS.findIndex(c=>c.id===e.voiture)} : daily === true ? dayInfo() : null, rush = daily === 'rush', story = daily === 'story'; if (D) carI = D.car; else if (G.daily || G.defi || rush || story) carI = myCar(); if (!D && !S.cars.includes(CARS[carI].id)) return; newGame(false, D, rush, story, $('checkpointTest').hidden ? 1 : $('startCheckpoint').value); if (!D) seed = Math.random() * 1000; zc.init = false; Snd.zone = 0; last.fk = false; Snd.startRun(); lag = lean = wheelie = sq = sqv = 0; $('word').classList.remove('go'); $('banked').classList.remove('go'); camX = 0; keys.clear(); boosters.clear(); touch.id = null; trauma = 0; sway = swv = camV = 0; Snd.moto = moto(); $('tag').hidden = !moto() && !story; $('tag').textContent = tr('Moto ×2'); delete last.tag; $('hud').classList.toggle('story', story); Story.leave(); Rew.reset(); if (story) Story.start(); $('dog').hidden = rush; $('whl').hidden = !moto(); kx = kvx = ky = kvy = sloT = shotK = 0; duoF = 1; lastSlo = lastBoom = lastPow = serieT = clock - 9; $('pops').replaceChildren(); $('big').classList.remove('go'); setMode('count'); cd = 3.2; cdN = 4; buildPath(); hud();
 }
 let cdN = 4;
 const myCar = () => Math.max(0, CARS.findIndex(c => c.id === (S.mode === 'story' ? S.story : S).car)), again = () => start(G.defi ? 'defi:'+G.defi : G.rush ? 'rush' : G.story ? 'story' : !!G.daily);
@@ -919,6 +919,16 @@ function toggleSound() { S.musicMute = S.fxMute = !S.mute; audioSettings(); } //
 function toggleMusic() { S.musicMute = !S.musicMute; audioSettings(); }
 function toggleEffects() { S.fxMute = !S.fxMute; audioSettings(); }
 const on = (id, f) => $(id).addEventListener('click', f);
+// Geste volontaire : cinq appuis dans une fenêtre de 3,5 s, uniquement au garage.
+let cpTapCount = 0, cpTapStart = 0;
+on('version', () => {
+  if (mode !== 'menu') return;
+  const now=performance.now(); if (!cpTapCount || now-cpTapStart > 3500) { cpTapCount=0; cpTapStart=now; }
+  if (++cpTapCount < 5) return;
+  cpTapCount=0; const panel=$('checkpointTest'); panel.hidden=!panel.hidden;
+  $('version').setAttribute('aria-expanded', String(!panel.hidden));
+  if (panel.hidden) $('startCheckpoint').value='1';
+});
 // Un seul écran de réglages, accessible depuis le garage et la pause sans changer de mode.
 let optionsOrigin = null;
 function ouvrirOptions(e) {
