@@ -63,13 +63,13 @@
   <div class="deck">
     <div class="tabs" role="group" aria-label="Mode de jeu"><button id="story" data-i18n>Histoire</button><button id="arcade">Arcade</button></div>
     <div class="carinfo"><div><h2 id="carName"></h2><p id="carDesc"></p></div><div id="stats"></div></div>
-    <div id="checkpointTest" class="checkpoint-test"><label for="startCheckpoint" id="checkpointTestLabel">TEST · Départ vers le checkpoint</label><select id="startCheckpoint" aria-labelledby="checkpointTestLabel"></select><small id="checkpointTestNote">Sauvegarde de test séparée</small></div>
+    <div id="checkpointTest" class="checkpoint-test" hidden><label for="startCheckpoint" id="checkpointTestLabel">TEST · Départ vers le checkpoint</label><select id="startCheckpoint" aria-labelledby="checkpointTestLabel"></select><small id="checkpointTestNote">Sauvegarde de test séparée</small></div>
     <button id="play" class="cta" data-i18n>Jouer</button>
     <div class="modes"><button id="daily" class="cta alt day"><b data-i18n>Défi du jour</b><span id="dayTxt"></span></button><button id="rush" class="cta alt day hot"><b data-i18n>Embouteillage</b><span id="rushTxt"></span></button></div>
     <div class="miss"><div class="row"><h3 id="missT">Missions</h3><span id="bank"></span></div><ul id="missions"></ul><div id="ups" class="ups"></div></div>
     <div class="menuActions"><button id="optionsBtn" class="link" type="button" aria-haspopup="dialog" data-i18n>Options</button><button id="pagesBtn" class="link" data-i18n>Planches</button><button id="defisBtn" class="link" type="button" aria-haspopup="dialog" data-i18n>Défis</button></div>
   </div>
-  <small id="version"></small>
+  <button type="button" id="version" aria-expanded="false" aria-controls="checkpointTest"></button>
 </section>
 
 <section id="over" class="screen veil" hidden>
