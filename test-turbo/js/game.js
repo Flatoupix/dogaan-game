@@ -188,18 +188,24 @@ function boom(x, y, s, v, p, c) { // p : 1 voiture, 2 poids lourd, 4 citerne
   bits(x, y, s, v, p > 3 ? 22 : p > 1.5 ? 9 : 4, 6 + p * 3, c);
 }
 // Les flammes sont rejetées derrière le véhicule, sans débris ni effet sur les collisions.
-const ECLAT_TURBO = [{ n: 0, rayon: 0, duree: 0 }, { n: 2, rayon: 3.5, duree: .24 }, { n: 4, rayon: 5.2, duree: .30 }, { n: 7, rayon: 7.5, duree: .38 }];
+const ECLAT_TURBO = [{ n: 0, rayon: 0, duree: 0 }, { n: 3, rayon: 3.9, duree: .28 }, { n: 5, rayon: 5.7, duree: .35 }, { n: 9, rayon: 7.8, duree: .44 }];
 function impulsionTurbo(niveau) {
   if (S.calm || Benchmark.enfant) return;
   const g = G, p = ECLAT_TURBO[niveau]; if (!p) return;
   const n = HEAVY() ? Math.ceil(p.n / 2) : p.n;
   for (let i = 0; i < n; i++) {
     const cote = i % 2 ? 1 : -1;
-    fire(g.x + cote * (.45 + (i >> 1) * .28), g.y + .35, g.s - 1.8 - (i >> 1) * .2, g.v * .85, .65 + niveau * .25 + (i >> 1) * .18, p.duree, 0, cote * (1.7 + niveau * .8), .5 + niveau * .2);
+    fire(g.x + cote * (.55 + (i >> 1) * .31), g.y + .45, g.s - 1.6 - (i >> 1) * .24, g.v * .87, .95 + niveau * .33 + (i >> 1) * .20, p.duree, 0, cote * (2 + niveau * .9), .65 + niveau * .25);
   }
   if (g.rings.length < 18) g.rings.push({ x: g.x, s: g.s - 1.5, v: g.v * .8, t: 0, d: p.duree + .08, r: p.rayon, k: 0 });
+  if (niveau === 3) {
+    const q = new THREE.Vector3(g.x, g.y + .75, .2).project(camera);
+    const x = Number.isFinite(q.x) ? clamp((q.x * .5 + .5) * innerWidth, 0, innerWidth) : innerWidth * .5;
+    const y = Number.isFinite(q.y) ? clamp((.5 - q.y * .5) * innerHeight, 0, innerHeight) : innerHeight * .67;
+    OndeTurbo.lance(x, y, innerWidth, innerHeight);
+  }
 }
-const RechargeFX = creerRechargeFX(document);
+const RechargeFX = creerRechargeFX(document), OndeTurbo = creerOndeTurbo(document);
 function rechargeVisuelle(type, gain, cote = 0) {
   if (mode === 'run' && !Benchmark.enfant && !S.calm && !G.dead && !Rew.on) RechargeFX.ajoute(type, gain, cote);
 }
@@ -750,7 +756,7 @@ function hud() { if (G.sc) return put('time', Story.time(20, G.sc.late ? 8 : 7))
   if (g.dead) h = Rew.on ? '' : Rew.hint(); document.body.classList.toggle('ko', !!g.dead);
   if (h) $('hint').textContent = tr(h); $('hint').classList.toggle('on', !!h);
 }
-function setMode(m) { if (m !== 'run') RechargeFX.efface(); if ($('optionsPanel').open) $('optionsPanel').close(); doubleTap.reset(); if (m !== 'run' && m !== 'count') keys.clear(); mode = m; document.body.dataset.mode = m; $('over').hidden = m !== 'over'; $('pause').hidden = m !== 'pause'; $('tuto').hidden = m !== 'tuto'; $('log').hidden = true; $('logBtn').hidden = $('logBtn2').hidden = !Story.log.length; Snd.lvl = m === 'run' || m === 'count' ? 1 : 0; const f = { menu: 'play', over: 'again', pause: 'resume', tuto: 'tutoOk' }[m]; if (f) $(f).focus({ preventScroll: true }); else if (document.activeElement) document.activeElement.blur(); }
+function setMode(m) { if (m !== 'run') { RechargeFX.efface(); OndeTurbo.efface(); } if ($('optionsPanel').open) $('optionsPanel').close(); doubleTap.reset(); if (m !== 'run' && m !== 'count') keys.clear(); mode = m; document.body.dataset.mode = m; $('over').hidden = m !== 'over'; $('pause').hidden = m !== 'pause'; $('tuto').hidden = m !== 'tuto'; $('log').hidden = true; $('logBtn').hidden = $('logBtn2').hidden = !Story.log.length; Snd.lvl = m === 'run' || m === 'count' ? 1 : 0; const f = { menu: 'play', over: 'again', pause: 'resume', tuto: 'tutoOk' }[m]; if (f) $(f).focus({ preventScroll: true }); else if (document.activeElement) document.activeElement.blur(); }
 let cd = 0;
 function start(daily = false) {
   Snd.init(); const D = daily === true ? dayInfo() : null, rush = daily === 'rush', story = daily === 'story'; if (D) carI = D.car; else if (G.daily || rush || story) carI = myCar(); if (!D && !S.cars.includes(CARS[carI].id)) return; newGame(false, D, rush, story); if (!D) seed = Math.random() * 1000; zc.init = false; Snd.zone = 0; last.fk = false; Snd.startRun(); lag = lean = wheelie = sq = sqv = 0; $('word').classList.remove('go'); $('banked').classList.remove('go'); camX = 0; keys.clear(); boosters.clear(); touch.id = null; trauma = 0; sway = swv = camV = 0; Snd.moto = moto(); $('tag').hidden = !moto() && !story; $('tag').textContent = tr('Moto ×2'); delete last.tag; $('hud').classList.toggle('story', story); Story.leave(); Rew.reset(); if (story) Story.start(); $('dog').hidden = rush; $('whl').hidden = !moto(); kx = kvx = ky = kvy = sloT = shotK = 0; duoF = 1; lastSlo = lastBoom = lastPow = serieT = clock - 9; $('pops').replaceChildren(); $('big').classList.remove('go'); setMode('count'); cd = 3.2; cdN = 4; buildPath(); hud();
@@ -952,7 +958,7 @@ function tick(raw, now = performance.now()) {
   Snd.power(mode === 'run' && G.dg > 0 && !Rew.on, G.dog > 0);
   if (Snd.sons?.['avant-choc']) Snd.avantChoc(dangerSonore());
   if (mode === 'run' || mode === 'count') { hud(); Snd.drive(G.v, G.boost || G.pw.hyper > 0, !G.dead && !Rew.on && G.sc?.st !== 'hit', G.skid || 0, G.y > .5); }
-  draw(raw); if (mode === 'run' && !G.dead && !Rew.on && !G.sc) RechargeFX.affiche(now, origineRecharge, {reduit:S.calm, leger:HEAVY()}); else RechargeFX.efface(); Tuto.check();
+  draw(raw); if (mode === 'run' && !G.dead && !Rew.on && !G.sc) RechargeFX.affiche(now, origineRecharge, {reduit:S.calm, leger:HEAVY()}); else { RechargeFX.efface(); OndeTurbo.efface(); } if (S.calm) OndeTurbo.efface(); Tuto.check();
 }
 addEventListener('resize', () => GFX.r && fit());
 (async () => {

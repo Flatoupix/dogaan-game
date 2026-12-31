@@ -548,8 +548,8 @@ body:not(.nobtn):not(.few) #boost{width:clamp(72px,19vw,90px)}
 
 /* Fragments d'encre : courts, sans halo, qui convergent vers la réserve réellement reçue. */
 #rechargeFX{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.recharge-particule{position:absolute;display:block;width:8px;height:5px;background:var(--pink);border:1px solid var(--night);pointer-events:none;opacity:0;animation:recharge-vol var(--duree,380ms) var(--delai,0ms) linear both}
-.recharge-particule.temps,.recharge-particule.chrono{background:var(--ink);width:6px;height:6px}
+.recharge-particule{position:absolute;display:block;width:12px;height:7px;background:var(--pink);border:1.5px solid var(--night);pointer-events:none;opacity:0;animation:recharge-vol var(--duree,380ms) var(--delai,0ms) linear both}
+.recharge-particule.temps,.recharge-particule.chrono{background:var(--ink);width:9px;height:9px}
 @keyframes recharge-vol{
   0%{opacity:0;transform:translate(0,0) rotate(-30deg) scale(.8)}
   12%{opacity:1}
@@ -558,3 +558,9 @@ body:not(.nobtn):not(.few) #boost{width:clamp(72px,19vw,90px)}
   100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(75deg) scale(.35)}
 }
 @media(prefers-reduced-motion:reduce){#rechargeFX{display:none}}
+
+/* Le blanc en mode différence inverse uniquement l'épaisseur de l'anneau.
+   Placé directement après le canvas, il n'inverse pas le texte du HUD. */
+#turboOnde{position:fixed;pointer-events:none;border:10px solid #fff;border-radius:50%;background:transparent;mix-blend-mode:difference;transform:translate(-50%,-50%);box-sizing:border-box}
+body:not([data-mode=run]) #turboOnde,body.ko #turboOnde{display:none!important}
+@media(prefers-reduced-motion:reduce){#turboOnde{display:none!important}}
