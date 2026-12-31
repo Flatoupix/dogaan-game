@@ -647,10 +647,15 @@ function shotCam(rdt, por) {
 // Tout dépend de la place dans le passage (k, t) : ni coupe ni à-coup, et le rembobinage la repasse à l'envers. Effets réduits : plus loin, sans écart, vue presque droite.
 // Caméra turbo : une distance graduée, sans modifier la conduite ni sacrifier la route devant le capot.
 const TURBO_CAM = [0, .10, .20, .50];
-let turboCam = 0;
+const TURBO_CAM_RETOUR = 1.8;
+let turboCam = 0, turboCamRecul = 0;
 function zoomTurboCam(g, rdt, bloque) {
   const cible = bloque ? 0 : TURBO_CAM[clamp(g.boostActif || 0, 0, 3)] || 0;
-  turboCam += (cible - turboCam) * (1 - Math.exp(-Math.max(0, rdt) * (cible > turboCam ? 5 : 6)));
+  const retour = 1 - Math.exp(-Math.max(0, rdt) * TURBO_CAM_RETOUR);
+  turboCam += (cible - turboCam) * (cible > turboCam || bloque ? 1 - Math.exp(-Math.max(0, rdt) * (bloque ? 6 : 5)) : retour);
+  // L'ancien recul de 0,9 m dû à « fast » doit lui aussi disparaître en douceur.
+  turboCamRecul = bloque ? 0 : cible > 0 ? .9 : turboCamRecul * (1 - retour);
+  if (turboCamRecul < .001) turboCamRecul = 0;
   if (turboCam < .001) turboCam = 0;
   return turboCam;
 }
@@ -735,7 +740,7 @@ function draw(rdt) {
     camera.position.set(Math.sin(a) * D, cy, Math.cos(a) * D); camera.lookAt(ox * Math.cos(a), ly, -ox * Math.sin(a)); U.uRoll.value = 0; }
   else {
     const tf = lerp(63, 76, por) + clamp((g.v - 70) * .27, -4, 24) * (S.calm ? .5 : 1) + fovKick * calm(); camera.fov += (clamp(tf, 45, 108) - camera.fov) * (1 - Math.exp(-rdt * 7));
-    const baseBack = lerp(6.7, 8.1, por) - (fast ? .9 : 0), hgt = lerp(2.75, 3.7, por);
+    const baseBack = lerp(6.7, 8.1, por) - (fast ? .9 : turboCamRecul), hgt = lerp(2.75, 3.7, por);
     // Laisser la caméra au-dessus du toit, avec une distance minimale au pare-chocs ; l'objectif grand-angle et le point de fuite ne changent pas.
     const back = Math.max(lerp(4.35, 5.25, por), baseBack / (1 + turboVue)) + lag; intro = mode === 'count' ? Math.pow(clamp(cd / 3.2, 0, 1), 1.6) : intro * Math.exp(-rdt * 6); camera.position.set(bx + intro * 4.6 + Math.sin(T * 1.7) * .5 * sh + kx * calm(), hgt + by * (.62 + .36 * flyK) + Math.sin(T * 2.3) * .35 * sh + ky * calm() + Math.sin(T * .9) * .012 * sv - intro * 2, back - intro * 3.2); spK += ((g.sp ? 1 : 0) - spK) * (1 - Math.exp(-rdt * 4)); camera.position.y += spK * 1.7; camera.position.z += spK * 1.2; camera.lookAt(bx * .97 + g.steer * .02, lerp(1.35, .85, por) + by * .7, -13);
     const cr = lean * .12 + clamp(-g.steer * .0028 - curve(g.s) * 22, -.11, .11) * calm() + Math.sin(T * 1.1) * .05 * sh + kx * .11 * calm(); camera.rotateZ(cr); U.uRoll.value = cr;
