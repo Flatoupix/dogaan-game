@@ -10,8 +10,8 @@ const KEY = 'caraddict-test-son', SAVE_V = 1;
 // w = répliques du rembobinage dites, end = vraie fin atteinte, sp = Astéroïdes déjà visités, n = défaites depuis la fin
 const freshHist = () => ({ v: 0, nw: [], l: 0, r: [], d: [], a: [], t: [], w: 0, end: 0, n: 0 });
 const freshStory = () => ({ car: 'vx', up: { v: 0, a: 0, d: 0, m: 0 }, cp: 0, dist: 0, best: 0, runs: 0, h: freshHist() }); // progression du mode Story ; les éclats (S.bank) sont communs aux deux modes
-const fresh = () => ({ v: SAVE_V, mode: 'story', story: freshStory(), best: 0, dist: 0, bank: 0, cars: ['vx', 'ron'], car: 'vx', runs: 0, mi: 3, act: [{ m: 0, t: 0 }, { m: 1, t: 0 }, { m: 2, t: 0 }], day: '', streak: 0, mute: false, musicMute: false, fxMute: false, duoCam: 'profil', cine: true, swipe: 'rembobinage', cmd: 'gestes', clavier: Clavier.defauts(), btn: true, gfx: 'Auto', calm: matchMedia('(prefers-reduced-motion: reduce)').matches });
-let S = (() => { if (typeof Benchmark !== 'undefined' && Benchmark.enfant) return fresh(); for (const k of [KEY, KEY + '.bak']) try { const d = JSON.parse(localStorage.getItem(k)); if (d && d.v <= SAVE_V && Array.isArray(d.cars) && Array.isArray(d.act)) { const { style, nd, real, calm, ...o } = d; const f = freshStory(), { bank: old = 0, ...t } = o.story || {}; const musicMute = o.musicMute ?? !!o.mute, fxMute = o.fxMute ?? !!o.mute; return { ...fresh(), ...o, musicMute, fxMute, mute: musicMute && fxMute, clavier: Clavier.normalise(o.clavier), bank: (o.bank || 0) + old, mode: o.mode || 'arcade', story: { ...f, ...t, up: { ...f.up, ...t.up }, h: { ...f.h, ...t.h } }, cars: d.cars.includes('ron') ? d.cars : [...d.cars, 'ron'] }; } } catch { } return fresh(); })();
+const fresh = () => ({ v: SAVE_V, mode: 'story', story: freshStory(), best: 0, dist: 0, bank: 0, cars: ['vx', 'ron'], car: 'vx', runs: 0, mi: 3, act: [{ m: 0, t: 0 }, { m: 1, t: 0 }, { m: 2, t: 0 }], day: '', streak: 0, mute: false, musicMute: false, fxMute: false, musicVol: 1, fxVol: 1, duoCam: 'profil', cine: true, swipe: 'rembobinage', cmd: 'gestes', clavier: Clavier.defauts(), btn: true, gfx: 'Auto', calm: matchMedia('(prefers-reduced-motion: reduce)').matches });
+let S = (() => { if (typeof Benchmark !== 'undefined' && Benchmark.enfant) return fresh(); for (const k of [KEY, KEY + '.bak']) try { const d = JSON.parse(localStorage.getItem(k)); if (d && d.v <= SAVE_V && Array.isArray(d.cars) && Array.isArray(d.act)) { const { style, nd, real, calm, ...o } = d; const f = freshStory(), { bank: old = 0, ...t } = o.story || {}; const musicMute = o.musicMute ?? !!o.mute, fxMute = o.fxMute ?? !!o.mute; const volume = v => typeof v === 'number' && Number.isFinite(v) ? Math.max(.1, Math.min(1, v)) : 1; return { ...fresh(), ...o, musicMute, fxMute, musicVol: volume(o.musicVol), fxVol: volume(o.fxVol), mute: musicMute && fxMute, clavier: Clavier.normalise(o.clavier), bank: (o.bank || 0) + old, mode: o.mode || 'arcade', story: { ...f, ...t, up: { ...f.up, ...t.up }, h: { ...f.h, ...t.h } }, cars: d.cars.includes('ron') ? d.cars : [...d.cars, 'ron'] }; } } catch { } return fresh(); })();
 // style, nd et real : réglages des anciens styles, ignorés. story.bank : ancienne bourse de la Story, versée une seule fois dans la bourse commune (la clé disparaît à la sauvegarde suivante)
 function save() { if (Benchmark.enfant) return; try { const o = localStorage.getItem(KEY); if (o) localStorage.setItem(KEY + '.bak', o); localStorage.setItem(KEY, JSON.stringify(S)); } catch { } }
 
@@ -779,13 +779,21 @@ function refresh() {
   { const v = S.calm ? 'fixe' : S.duoCam === 'proche' ? 'rapprochée' : 'de profil', full = tr('Trou de souris : caméra {view}', { view: tr(v) }); $('duoBtn').textContent = full; $('duoBtn2').textContent = tr('Caméra : {view}', { view: tr(S.calm ? v : S.duoCam) }); $('duoBtn2').setAttribute('aria-label', full); for (const i of ['duoBtn', 'duoBtn2']) { $(i).disabled = moto() && S.calm; if (!moto()) { $(i).textContent = tr('Ralenti des frôlements : {state}', { state: tr(S.cine ? 'activé' : 'désactivé') }); $(i).removeAttribute('aria-label'); } } } // un seul bouton : la caméra à moto, le ralenti en voiture
   for (const i of ['cmdBtn', 'cmdBtn2']) $(i).textContent = tr('Commandes : {mode}', { mode: tr(S.cmd) });
   for (const i of ['swipeBtn', 'swipeBtn2']) { $(i).hidden = !moto() || !gest(); $(i).textContent = tr('Glisser vers le bas : {action}', { action: tr(S.swipe) }); }
-  for (const [ids, off, label] of [[['musicBtn', 'musicBtn2'], S.musicMute, S.musicMute ? 'Musique : coupée' : 'Musique : activée'], [['sndBtn', 'sndBtn2'], S.fxMute, S.fxMute ? 'Effets : coupés' : 'Effets : activés']]) for (const i of ids) { $(i).textContent = tr(label); $(i).setAttribute('aria-pressed', !off); } for (const i of ['hudBtn', 'hudBtn2']) $(i).textContent = tr(S.btn ? 'Boutons : affichés' : 'Boutons : masqués'); for (const i of ['gfxBtn', 'gfxBtn2']) $(i).textContent = tr('Qualité : {level}', { level: tr(S.gfx) }); for (const i of ['tutoBtn', 'tutoBtn2']) $(i).textContent = tr(S.tuto ? 'Tutoriels : activés' : 'Tutoriels : désactivés'); fullLabel(); clavierLabels();
+  for (const [ids, off, label] of [[['musicBtn', 'musicBtn2'], S.musicMute, S.musicMute ? 'Musique : coupée' : 'Musique : activée'], [['sndBtn', 'sndBtn2'], S.fxMute, S.fxMute ? 'Effets : coupés' : 'Effets : activés']]) for (const i of ids) { $(i).textContent = tr(label); $(i).setAttribute('aria-pressed', !off); } audioJauges(); for (const i of ['hudBtn', 'hudBtn2']) $(i).textContent = tr(S.btn ? 'Boutons : affichés' : 'Boutons : masqués'); for (const i of ['gfxBtn', 'gfxBtn2']) $(i).textContent = tr('Qualité : {level}', { level: tr(S.gfx) }); for (const i of ['tutoBtn', 'tutoBtn2']) $(i).textContent = tr(S.tuto ? 'Tutoriels : activés' : 'Tutoriels : désactivés'); fullLabel(); clavierLabels();
 }
 // En Story, seulement les voitures déjà débloquées : pas de moto, pas d'achat
 const rides = id => S.mode !== 'story' || S.cars.includes(id) && !CARS.find(c => c.id === id)?.moto;
 function setGame(m) { Snd.init(); S.mode = m; carI = myCar(); save(); Snd.play('ui'); refresh(); }
 function pick(d) { Snd.init(); do carI = (carI + d + CARS.length) % CARS.length; while (!rides(CARS[carI].id)); if (S.cars.includes(CARS[carI].id)) { (S.mode === 'story' ? S.story : S).car = CARS[carI].id; save(); } Snd.play('ui'); refresh(); }
-function audioSettings() { S.mute = S.musicMute && S.fxMute; Snd.muteMusic(S.musicMute); Snd.muteEffects(S.fxMute); save(); refresh(); }
+function audioSettings() { S.mute = S.musicMute && S.fxMute; Snd.muteMusic(S.musicMute, S.musicVol); Snd.muteEffects(S.fxMute, S.fxVol); save(); refresh(); }
+function audioJauges() {
+  for (const e of document.querySelectorAll('.volumeRange')) {
+    const k = e.dataset.volume, n = S[k + 'Mute'] ? 0 : Math.round(S[k + 'Vol'] * 10);
+    e.value = n; e.setAttribute('aria-valuetext', n * 10 + ' %');
+    const cadre = e.parentElement; cadre.querySelector('output').textContent = n * 10 + ' %';
+    Array.from(cadre.querySelectorAll('.volumeSegments i')).forEach((q, i) => q.classList.toggle('on', i < n));
+  }
+}
 function toggleSound() { S.musicMute = S.fxMute = !S.mute; audioSettings(); } // M et le bouton du titre restent le raccourci global
 function toggleMusic() { S.musicMute = !S.musicMute; audioSettings(); }
 function toggleEffects() { S.fxMute = !S.fxMute; audioSettings(); }
@@ -860,6 +868,10 @@ function fullLabel() { for (const i of ['fullBtn', 'fullBtn2']) { $(i).hidden = 
 document.addEventListener('fullscreenchange', fullLabel);
 for (const i of ['fullBtn', 'fullBtn2']) on(i, () => { (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen({ navigationUI: 'hide' })).catch(() => { }); Snd.play('ui'); });
 for (const i of ['gfxBtn', 'gfxBtn2']) on(i, () => { S.gfx = LEVELS[(LEVELS.indexOf(S.gfx) + 1) % LEVELS.length]; save(); setQuality(); refresh(); Snd.play('ui'); });
+for (const e of document.querySelectorAll('.volumeRange')) e.addEventListener('input', () => {
+  const k = e.dataset.volume, n = Number(e.value); if (n > 0) S[k + 'Vol'] = n / 10;
+  S[k + 'Mute'] = n === 0; audioSettings();
+});
 for (const i of ['musicBtn', 'musicBtn2']) on(i, toggleMusic); for (const i of ['sndBtn', 'sndBtn2']) on(i, toggleEffects); for (const i of ['hudBtn', 'hudBtn2']) on(i, () => { S.btn = !S.btn; save(); refresh(); Snd.play('ui'); });
 
 for (const button of document.querySelectorAll('[data-lang]')) button.addEventListener('click', () => {
@@ -931,5 +943,5 @@ addEventListener('resize', () => GFX.r && fit());
   try { initGfx(gl); } catch (e) { if(Benchmark.enfant)Benchmark.message('erreur',null); console.error(e); window.DogaanTitle?.cancel(); window.DogaanTrailer?.cancel(); $('fail').hidden = false; return; }
   gl.addEventListener('webglcontextlost', e => { e.preventDefault(); if (Benchmark.enfant) { Benchmark.message('erreur',null); return; } if (mode === 'run') pause(); }); gl.addEventListener('webglcontextrestored', () => { GFX.w = 0; resizeGfx(); });
   if (Benchmark.enfant) { Benchmark.demarrerEnfant(); return; }
-  Benchmark.monter(); Snd.muteMusic(S.musicMute); Snd.muteEffects(S.fxMute); GFX.calm = S.calm; setQuality(); menu(); daily(); window.DogaanTitle?.ready({music:()=>{Snd.init();Snd.track(0);},muted:()=>S.mute,toggle:()=>toggleSound()}); requestAnimationFrame(frame);
+  Benchmark.monter(); Snd.muteMusic(S.musicMute, S.musicVol); Snd.muteEffects(S.fxMute, S.fxVol); GFX.calm = S.calm; setQuality(); menu(); daily(); window.DogaanTitle?.ready({music:()=>{Snd.init();Snd.track(0);},muted:()=>S.mute,toggle:()=>toggleSound()}); requestAnimationFrame(frame);
 })();
