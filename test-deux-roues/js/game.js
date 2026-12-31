@@ -548,7 +548,7 @@ function step(dt) {
   // Direction
   const dir2 = live ? (kRight()?1:0)-(kLeft()?1:0) : 0, d2=g.deuxRoues;
   const eligible2=DeuxRoues.allowed(g, live, car.moto) && gateS()-g.s>forkL()+60 && !g.J?.wall;
-  if (DeuxRoues.step(d2, dt, DeuxRoues.intent(d2, dir2, live && touch.id!==null ? g.tx : null), g.vx, eligible2)) { pop('Sur deux roues !', '#ff9d29'); Snd.play('whoosh'); buzz(18); }
+  if (DeuxRoues.step(d2, dt, DeuxRoues.intent(d2, dir2, live && touch.id!==null ? g.tx : null), g.vx, eligible2, niveauTurbo>0)) { pop('Sur deux roues !', '#ff9d29'); Snd.play('whoosh'); buzz(18); }
   const grip = car.grip * (1 - WHEELIE.grip * g.wa) * DeuxRoues.grip(d2), k = curve(g.s), push = -k * (g.v / SPD()) ** 2 * (car.moto ? .08 + .06 * g.wa : .2) * (g.wr ? 0 : g.y > .1 ? .2 : 1), dir = live ? (kRight() ? 1 : 0) - (kLeft() ? 1 : 0) : 0, x0 = g.x;
   if (touch.id !== null && live && !dir) { g.tx = clamp(g.tx + push * .45 * dt, -8.3, 8.3); const lim = 34 * grip, [p, a] = car.moto ? [11 - 4 * g.wa, 44] : [8.2, 15]; g.vx += (clamp((g.tx - g.x) * p * grip, -lim, lim) - g.vx) * (1 - Math.exp(-dt * a * grip)); } // moto : amortissement critique, elle se pose sur le doigt sans le dépasser
   else { const [turn, back, stop] = car.moto ? [10, 18, 24] : [7, 9.5, 9]; g.vx += (dir * 23 * grip - g.vx) * (1 - Math.exp(-dt * (dir ? dir * g.vx < 0 ? back : turn : stop) * grip)); g.x += push * dt; g.tx = g.x; }
