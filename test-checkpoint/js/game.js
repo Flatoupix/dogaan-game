@@ -315,7 +315,7 @@ function sewer() {
 }
 let holeS = -1e9, flyK = 0, spK = 0;
 const secLen = i => 1500 + Math.min(i, 10) * 110;
-const moto = () => !!CARS[carI].moto, halfW = () => CARS[carI].moto ? .46 : .92; // la moto se faufile
+const moto = () => !!CARS[carI].moto, halfW = () => CARS[carI].moto ? .46 : DeuxRoues.halfWidth(G.deuxRoues); // la moto se faufile
 // Story : améliorations du pilote, achetées entre les courses. cost = prix de chaque palier ; val = effet affiché pour un palier donné.
 const GOAL = 20; // checkpoint à atteindre en Story ; sa scène, le frein, est dans js/histoire.js
 const UPS = {
@@ -731,6 +731,10 @@ function draw(rdt) {
   const g = G, car = CARS[carI], t = clock, hyper = g.pw.hyper > 0, fast = g.boost || hyper || g.pad > 0; DUR.t += rdt;
   for (const k in P) P[k].begin(); for (const p of carPools) p.begin();
   U.uSp.value = g.sp ? 1 : 0; for (const m of world) m.visible = !g.sw && !g.sp; tunnel.visible = !!g.sw;
+  const sdGate = g.sw ? (g.sw.room === 2 ? g.sw.end : g.sw.gate) - g.s : 1e5;
+  tunnelCap.visible = !!g.sw && sdGate >= 0 && sdGate < 488;
+  if (tunnelCap.visible) { tunnelCap.position.set(g.sw.room===2 ? 0 : -U.uFk.value.w,4.75,-sdGate-.18); tunnelCap.scale.x=g.sw.room===2 ? 21.3 : 37.3; }
+
   // Décor calculé depuis la distance : identique d'une image à l'autre, rien à stocker
   const each = (sp, n0, f) => { if (!g.sw && !g.sp) for (let i = Math.floor((g.s - 14) / sp); i * sp < g.s + 495; i++) f(i, g.s - i * sp, ZN()); };
   const W = g.wall, onWall = (q, z) => W && q === W.q && g.s - z > W.a - 15 && g.s - z < W.b + 15;
@@ -740,10 +744,10 @@ function draw(rdt) {
     if (Z.props === 'palm') for (const w of g.sc ? [-1] : [-1, 1]) if (i % 2 === 0) P.palm.add(w * (17.5 + h * 3), -.2, z, -w, 1 + h2 * .35, 1, 0, h2 * .8, 0, Z.neon2);
     if (Z.props === 'tower') for (const w of [-1, 1]) { const r = hash(i * 2 + w * 31), r2 = hash(i * 3 + w * 57); P.tower.add(w * (24 + r * 9), -.3, z, 9 + r2 * 8, 18 + r * r * 85, 13, 0, 0, 0, r2 > .5 ? Z.neon : Z.neon2, r); if (i % 2) P.tower.add(w * (52 + r2 * 36), -.3, z, 17, 40 + r2 * 95, 17, 0, 0, 0, Z.neon2, r2); }
     if (Z.props === 'crystal') { P.crystal.add(q * (18 + h * 16), -.3, z, 1 + h2 * .9, .8 + h * 1.5, 1 + h2 * .9, 0, h * 6, 0, h2 > .5 ? Z.neon : Z.neon2); }
-    if (Z.props === 'ring') { const [y, sx, sy] = ringPose(forkW(-z)); P.ring.add(0, y, z, sx, sy, 1, 0, 0, i * .12 + t * .15, i % 3 ? Z.neon : Z.neon2); } });
+    if (Z.props === 'ring' && -z + 2.2 < gateS() - g.s) { const [y, sx, sy] = ringPose(forkW(-z)); P.ring.add(0, y, z, sx, sy, 1, 0, 0, i * .12 + t * .15, i % 3 ? Z.neon : Z.neon2); } });
   if (W) { P.side.add(0, 0, g.s - W.a, W.q, 1, 1, 0, 0, 0, RED); for (let s = W.a + 10, i = 0; s < W.b; s += 30, i++) { const l = Math.min(30, W.b - s), h = hash(i + W.a), z = g.s - s - l / 2; if (z < 40 && z > -495) P.tower.add(W.q * (WALL.x + 6), -.3, z, 12, 24 + h * 26, l - .4, 0, 0, 0, WHITE, h); } } // immeubles jointifs, au ras du trottoir
   each(210, 0, (i, z, Z) => { const q = i % 2 ? 1 : -1; if (Z.props !== 'ring' && !g.sc && !Story.near(i * 210) && !onWall(q, z)) { P.board.add(q * 16.5, 0, z, 1, 1, 1, 0, -q * .3, 0, Z.neon2); } });
-  const N_ = ZONES[7]; if (!g.demo) { const cz = g.s - gateS(), F = U.uFk.value; for (const q of [-1, 1]) { const a = portals[q], b = signs[q], x = q * (4.7 + F.y) - F.w; a.visible = b.visible = cz > -486; if (!a.visible) continue; a.scale.x = 1; a.position.set(x, 4.55, cz); b.position.set(x, g.sw ? 7.2 : 10.8, cz + (g.sw ? 1 : 0)); a.material.uniforms.uSel.value = cz > -750 && g.x * q > 0 ? 1 : 0; }
+  const N_ = ZONES[7]; if (!g.demo) { const cz = g.s - gateS(), F = U.uFk.value; for (const q of [-1, 1]) { const a = portals[q], b = signs[q], x = q * ((g.sw ? 5.25 : 4.7) + F.y) - F.w; a.visible = b.visible = cz > -486; if (!a.visible) continue; a.scale.x = 1; a.position.set(x, 4.55, cz); b.position.set(x, g.sw ? 7.2 : 10.8, cz + (g.sw ? 1 : 0)); a.material.uniforms.uSel.value = cz > -750 && g.x * q > 0 ? 1 : 0; }
     if (g.sw && g.sw.room === 2) { const ez = g.s - g.sw.end, a = portals[-1], b = signs[-1]; a.visible = b.visible = ez > -486; a.scale.x = 2.1; a.material.uniforms.uSel.value = 1; a.position.set(0, 4.7, ez); b.position.set(0, 7.2, ez + 1); }
     if (g.sp) { const ez = g.s - g.sp.end, a = portals[-1], b = signs[-1]; a.visible = b.visible = ez > -486; a.scale.x = 2; a.material.uniforms.uSel.value = 1; a.position.set(0, 3, ez); b.position.set(0, 9.6, ez + 1);
       for (let i = Math.floor((g.s - 10) / 11); i * 11 < g.s + 480; i++) { const h = hash(i), h2 = hash(i + 50), q = i % 2 ? 1 : -1, R = .6 + h2 * h2 * 6; P.rock.add(q * (13 + R + h * 40), (hash(i + 9) - .45) * 44, g.s - i * 11, R, R * (.7 + h * .5), R, t * (h - .5), t * (h2 - .5) + i, 0, h > .5 ? N_.neon : N_.neon2); } }
