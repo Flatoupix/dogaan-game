@@ -545,3 +545,16 @@ body:not(.few) #nrj{display:flex}
 body:not(.nobtn):not(.few) #boost{width:clamp(72px,19vw,90px)}
 #boost[data-level="1"]::after,#boost[data-level="2"]::after,#boost[data-level="3"]::after{content:attr(data-level);position:absolute;right:5px;top:3px;background:var(--night);color:var(--pink);border:1px solid var(--pink);font-weight:900;padding:0 5px}
 @media(orientation:landscape){#jauges{width:min(47vw,470px)}}
+
+/* Fragments d'encre : courts, sans halo, qui convergent vers la réserve réellement reçue. */
+#rechargeFX{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.recharge-particule{position:absolute;display:block;width:8px;height:5px;background:var(--pink);border:1px solid var(--night);pointer-events:none;opacity:0;animation:recharge-vol var(--duree,380ms) var(--delai,0ms) linear both}
+.recharge-particule.temps,.recharge-particule.chrono{background:var(--ink);width:6px;height:6px}
+@keyframes recharge-vol{
+  0%{opacity:0;transform:translate(0,0) rotate(-30deg) scale(.8)}
+  12%{opacity:1}
+  36%{opacity:1;transform:translate(var(--mx),var(--my)) rotate(36deg) scale(1)}
+  87%{opacity:1}
+  100%{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(75deg) scale(.35)}
+}
+@media(prefers-reduced-motion:reduce){#rechargeFX{display:none}}

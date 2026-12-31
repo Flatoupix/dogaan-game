@@ -18,7 +18,7 @@ const Rew = {
   reset() { this.tape = []; this.wreck = []; this.on = this.ask = this.slo = false; this.sloK = 1; this.left = this.max(); this.ptr = null; this.off = this.acc = this.gain = 0; this.cp = this.place = null; },
   rec(dt) { // à la fin de chaque pas de course
     const g = G, place = g.sp ? 'espace' : g.sw ? 'égout' + g.sw.room : 'route';
-    if (g.cp !== this.cp) { if (this.cp !== null) this.left = this.max(); this.cp = g.cp; this.place = null; }
+    if (g.cp !== this.cp) { if (this.cp !== null) { const avant = this.left; this.left = this.max(); rechargeVisuelle('temps', this.left - avant); } this.cp = g.cp; this.place = null; }
     if (place !== this.place) { this.place = place; this.tape = []; this.t = g.t; }
     this.gain += Math.max(0, g.t - this.t); this.t = g.t; // secondes gagnées en route : elles repartent avec ce qui les a données
     if ((this.acc += dt) < REW.every) return; this.tape.push(this.snap(this.acc)); this.acc = 0; if (this.tape.length > this.max() / REW.every) this.tape.shift();
