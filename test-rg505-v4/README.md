@@ -1,0 +1,2 @@
+# Dogaan RG505 V4
+Le tracé manga conserve ses huit voisins de profondeur et sa palette noir/papier/orange. Les offsets sont constants et les angles/distances du pouvoir ne sont calculés que si nécessaires. Auto 80 % et Saver 66 % suppriment la seconde passe FXAA en convertissant la palette directement dans la passe d'encrage ; High reste à 100 % avec FXAA. Le changement peut rendre les fins contours plus crénelés. Aucun changement de simulation. Bench indique 19.22 · RG505 V4 et l'export JSON contient le build. Test physique requis.

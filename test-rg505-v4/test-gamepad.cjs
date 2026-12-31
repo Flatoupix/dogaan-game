@@ -1,0 +1,4 @@
+'use strict';
+const assert=require('node:assert/strict'),P=require('./js/gamepad.js');
+const pad=(axis=0)=>({index:0,connected:true,mapping:'standard',axes:[axis,0],buttons:Array.from({length:17},()=>({pressed:false,value:0}))});
+let b=pad(.1);assert.equal(P.poll([b]).axis,0);b=pad(.8);b.buttons[7]={pressed:true,value:1};let s=P.poll([b]);assert(s.edges.turbo);assert(s.axis>.7);assert(!P.poll([b]).edges.turbo);b.buttons[7]={value:0};P.poll([b]);b.buttons[7]={value:.9};assert(P.poll([b]).edges.turbo);b.buttons[14]={pressed:true,value:1};assert.equal(P.poll([b]).axis,-1);assert(P.poll([]).lost);for(const [i,k] of [[0,'dogaan'],[1,'wheelie'],[2,'direct'],[4,'ralenti'],[6,'rembobiner'],[9,'pause']]){P.reset();b=pad();b.buttons[i]={pressed:true,value:1};assert(P.poll([b]).edges[k],k);assert(!P.poll([b]).edges[k],k+' no repeat')}console.log('Gamepad mapping, deadzone, edges, disconnection passed');
