@@ -67,7 +67,7 @@ const Rew = {
     if (this.on && (this.wreck.length || this.tape.length)) this.slide(this.due);
     trauma = Math.max(trauma, .12); U.uS.value = G.s; buildPath();
   },
-  stop() { this.ask = false; if (!this.on) return; this.slide(0); this.on = false; this.ptr = null; Snd.coupeInverse(); if (!this.back) return; this.acc = 0; this.wreck = []; Turbo.coupe(G); if (this.fatal) G.cleanS = G.s; lastSlo = -9; slowmo(.9); if (G.story) Story.rewound(); },
+  stop() { this.ask = false; if (!this.on) return; this.slide(0); this.on = false; this.ptr = null; Snd.coupeInverse(); if (!this.back) return; this.acc = 0; this.wreck = []; Turbo.coupe(G); DeuxRoues.reset(G.deuxRoues); if (this.fatal) G.cleanS = G.s; lastSlo = -9; slowmo(.9); if (G.story) Story.rewound(); },
   hint: () => Rew.ready() ? device === 'key' ? tr('Maintiens {key} pour rembobiner', { key: nomTouche('rembobiner') }) : swipeRew() ? 'Glisse vers le bas ou maintiens ◀\uFE0E◀\uFE0E pour rembobiner' : 'Maintiens ◀\uFE0E◀\uFE0E pour rembobiner' : '',
   hud() { css('temps', '--g', Math.round(this.left / this.max() * 100) + '%'); css('temps', '--m', Math.round(REW.min / this.max() * 100) + '%'); $('temps').classList.toggle('on', this.slo || this.on); $('hud').classList.toggle('lent', this.slo); $('slo').classList.toggle('ready', this.canSlow()); $('slo').classList.toggle('on', this.slo); $('rew').classList.toggle('ready', this.ready()); $('rew').classList.toggle('on', this.on || this.ask); },
 };

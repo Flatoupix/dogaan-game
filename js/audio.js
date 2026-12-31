@@ -32,7 +32,7 @@ const Snd = {
   },
   // Une chanson par run, les pistes déjà présentes tournent dans l'ordre.
   startRun() {
-    this.coupeCrash(); this.coupeInverse(); this.rapport = this.changement = null;
+    this.coupeCrash(); this.coupeInverse(); this.coupeNouvellesVoix(); this.rapport = this.changement = null;
     if (!TRACKS.length) return;
     const i = this.runTrack = ((this.runTrack ?? 0) + 1) % TRACKS.length;
     this.nx = [(i + 1) % TRACKS.length];
@@ -85,7 +85,7 @@ const Snd = {
       return c.decodeAudioData(await r.arrayBuffer());
     };
     this.chargementSons = Promise.allSettled([
-      ...['accrochages', 'pneus', 'avant-choc', 'crash'].map(async nom => {
+      ...['accrochages', 'pneus', 'avant-choc', 'crash', 'camions', 'citernes', 'secondaires', 'klaxons', 'turbo-1', 'turbo-2', 'turbo-3'].map(async nom => {
         const [b, plages] = await Promise.all([charge(nom + '.mp3'), fetch(SONS + nom + '.json').then(r => { if (!r.ok) throw new Error(nom); return r.json(); })]);
         if (!Array.isArray(plages) || !plages.length || plages.some(p => !Array.isArray(p) || p.length !== 2 || !Number.isFinite(p[0]) || !Number.isFinite(p[1]) || p[0] < 0 || p[1] <= 0 || p[0] + p[1] > b.duration + .02)) throw new Error(nom);
         son[nom] = { b, plages, dernier: -1 };
@@ -115,6 +115,26 @@ const Snd = {
     if (court) { g.gain.setValueAtTime(volume, Math.max(c.currentTime, fin - .055)); g.gain.linearRampToValueAtTime(0, fin); }
     s.onended = () => { s.disconnect(); g.disconnect(); };
     s.start(c.currentTime, debut, longueur); return { s, g, fin, i };
+  },
+  // Les explosions en chaîne restent lisibles : saturation de la famille = pas de voix supplémentaire.
+  coupeVoix(a) {
+    if (!a || !this.c) return;
+    const t = this.c.currentTime; a.g.gain.setTargetAtTime(0, t, .012); try { a.s.stop(t + .045); } catch {}
+  },
+  coupeNouvellesVoix() {
+    for (const vs of Object.values(this.nouvellesVoix || {})) for (const a of vs) this.coupeVoix(a);
+    this.nouvellesVoix = {};
+  },
+  effetEnregistre(nom, famille, cap, to, volume, vitesse = 1, remplace = false) {
+    const t = this.c.currentTime, voix = this.nouvellesVoix ||= {};
+    // Même si une famille est chargée, ne jamais relancer le vieux synthé à cause du plafond.
+    if (!this.sons?.[nom]) return false;
+    const actives = (voix[famille] || []).filter(a => a.fin > t);
+    if (remplace) { for (const a of actives) this.coupeVoix(a); voix[famille] = []; }
+    else { voix[famille] = actives; if (actives.length >= cap) return true; }
+    const a = this.echantillon(nom, to, volume, vitesse);
+    if (a) voix[famille].push(a);
+    return true;
   },
   // Le crissement est une alerte seule : jamais de crash programmé sur une prédiction.
   annuleAlerteChoc() {
@@ -169,7 +189,7 @@ const Snd = {
     return true;
   },
   muteMusic(m, v = this.musicVolume) { this.musicVolume = v; this.musicOn = !m; if (this.c) this.musicOut.gain.setTargetAtTime(m ? 0 : v, this.c.currentTime, .03); },
-  muteEffects(m, v = this.fxVolume) { this.fxVolume = v; this.fxOn = !m; if (this.c) { this.fxOut.gain.setTargetAtTime(m ? 0 : v, this.c.currentTime, .03); if (m) { this.voice(''); this.coupeCrash(); this.coupeInverse(); this.crissement(0, false, this.c.currentTime); this.annuleAlerteChoc(); } } },
+  muteEffects(m, v = this.fxVolume) { this.fxVolume = v; this.fxOn = !m; if (this.c) { this.fxOut.gain.setTargetAtTime(m ? 0 : v, this.c.currentTime, .03); if (m) { this.voice(''); this.coupeCrash(); this.coupeInverse(); this.crissement(0, false, this.c.currentTime); this.annuleAlerteChoc(); this.coupeNouvellesVoix(); } } },
   coupeCrash() {
     const a = this.crashVoix, t = this.c?.currentTime; if (a && t < a.fin) { a.g.gain.setTargetAtTime(0, t, .012); try { a.s.stop(t + .05); } catch {} }
     this.crashVoix = null;
@@ -234,6 +254,17 @@ const Snd = {
   },
   play(n, k = 0, pan = 0) {
     if (!this.c || this.c.state !== 'running' || !this.fxOn) return; const t = this.c.currentTime; let F = this.fx; if (pan && this.c.createStereoPanner) { F = this.c.createStereoPanner(); F.pan.value = clamp(pan, -.9, .9); F.connect(this.fx); setTimeout(() => F.disconnect(), 1500); } const h = m => 440 * Math.pow(2, (m - 69) / 12);
+    if (n === 'truck') {
+      if (this.effetEnregistre('camions', 'camions', 3, F, .75, .94 + Math.random() * .1)) return;
+      n = 'boom'; // à défaut, le choc réel validé, pas un bruit métallique inventé
+    }
+    if (n === 'tank' && this.effetEnregistre('citernes', 'citernes', 2, F, .92, .99)) return;
+    if (n === 'pow' && this.effetEnregistre('secondaires', 'secondaires', 2, F, .40, .9 + Math.random() * .18)) return;
+    if (n === 'horn' && this.effetEnregistre('klaxons', 'klaxons', 1, F, .52)) return;
+    if (n === 'boost') {
+      const palier = clamp(Math.round(Number(k) || 1), 1, 3);
+      if (this.effetEnregistre('turbo-' + palier, 'turbo', 1, F, [.54, .69, .86][palier - 1], 1, true)) return;
+    }
     if (n === 'crash') {
       this.annuleAlerteChoc();
       if (this.crashVoix && t < this.crashVoix.fin) { const a = this.crashVoix; a.g.gain.setTargetAtTime(0, t, .018); try { a.s.stop(t + .08); } catch {} }
