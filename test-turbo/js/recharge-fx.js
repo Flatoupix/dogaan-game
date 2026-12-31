@@ -32,7 +32,7 @@ function creerRechargeFX(doc) {
         d.style.setProperty('--mx', (dx * .18 + s * 12) + 'px');
         d.style.setProperty('--my', (dy * .20 - 19 - Math.abs(s) * 2) + 'px');
         d.style.setProperty('--delai', i * 18 + 'ms');
-        d.style.setProperty('--duree', (340 + (i % 3) * 35) + 'ms');
+        d.style.setProperty('--duree', (410 + (i % 3) * 35) + 'ms');
         d.addEventListener('animationend', () => d.remove(), { once: true });
         parent.append(d);
       }
@@ -40,4 +40,27 @@ function creerRechargeFX(doc) {
   }
   return { ajoute, affiche, efface };
 }
-if (typeof module !== 'undefined' && module.exports) module.exports = { creerRechargeFX };
+// L'onde est un anneau blanc composité en différence au-dessus du seul rendu de jeu.
+// Le centre et le diamètre sont en pixels écran : l'épaisseur ne grossit pas avec le rayon.
+function creerOndeTurbo(doc) {
+  let animation = null;
+  const element = () => doc.getElementById('turboOnde');
+  function efface() {
+    if (animation) { animation.onfinish = null; animation.cancel(); animation = null; }
+    const e = element(); if (e && !e.hidden) e.hidden = true;
+  }
+  function lance(x, y, w, h) {
+    const e = element(); if (!e?.animate || ![x,y,w,h].every(Number.isFinite) || w <= 0 || h <= 0) return false;
+    efface();
+    const diam = 2 * Math.hypot(Math.max(x,w-x), Math.max(y,h-y)) + 36;
+    e.style.left = x + 'px'; e.style.top = y + 'px'; e.hidden = false;
+    const etape = (d, epaisseur, offset, opacity = 1) => ({width:d+'px',height:d+'px',borderWidth:epaisseur+'px',offset,opacity});
+    const a = animation = e.animate([
+      etape(34,7,0), etape(Math.max(60,diam*.24),12,.22), etape(diam*.72,9,.65), etape(diam,5,1,.75)
+    ], {duration:420,easing:'cubic-bezier(.15,.55,.3,1)',fill:'both'});
+    a.onfinish = () => { if (animation === a) efface(); };
+    return true;
+  }
+  return { lance, efface };
+}
+if (typeof module !== 'undefined' && module.exports) module.exports = { creerRechargeFX, creerOndeTurbo };
