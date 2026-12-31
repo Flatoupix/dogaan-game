@@ -473,6 +473,7 @@ const EN = {
   "complet": "full",
   "masqué": "hidden",
   "découverte": "discovery",
+  "Affichage du HUD": "HUD visibility",
   "Visibilité des boutons": "Button visibility",
   "Bouton requis pour cette commande": "Button required for this control"
 };
