@@ -1,7 +1,7 @@
 // Bande-son synthwave générée en direct : les couches s'ajoutent avec la vitesse et le combo.
 'use strict';
 // Morceaux Suno, un par ambiance. Liste vide = musique générée en direct.
-const TRACKS = ['cote-neon', 'megapole', 'canyon', 'hypertunnel', 'aurore', 'soleil-noir'].map(n => `music/${n}.mp3`);
+const TRACKS = ['cote-neon', 'incoming-menace', 'megapole', 'canyon', 'hypertunnel', 'aurore', 'soleil-noir'].map(n => `music/${n}.mp3`);
 const CRI = 36; // s : juste avant le « Dogaan ! » du refrain, dans le morceau d'accueil
 const BOOST = TRACKS.length, FILES = [...TRACKS, 'music/dogaan.mp3']; // hors rotation : le morceau du pouvoir DOGAAN
 const VOIX = 'js/assets/voix/';
