@@ -201,9 +201,26 @@ class Pool {
   begin() { this.n = 0; }
   add(x, y, z, sx, sy, sz, rx, ry, rz, c, d = 1) {
     const F = POSE.at; if (F) { const u = x, c_ = Math.cos(F.a), s_ = Math.sin(F.a); x = F.x + u * c_ - y * s_ + z * F.w; y = F.y + u * s_ + y * c_ - z * F.p; rx += F.p; ry += F.w; rz += F.a; }
-    if (this.n >= this.max || !this.far && -z > U.uFk.value.x + 1) return; x += Math.sign(x) * forkW(-z) - U.uFk.value.w; const i = this.n++, j = i * 3, a = this.a;
+    if (this.n >= this.max || !this.far && -z > U.uFk.value.x + 1) return; x += Math.sign(x) * forkW(-z) - U.uFk.value.w;
+    return this.addResolved(x, y, z, sx, sy, sz, rx, ry, rz, c, d);
+  }
+  // Un accessoire solidaire est déjà dans le repère résolu de son véhicule.
+  addResolved(x, y, z, sx, sy, sz, rx, ry, rz, c, d = 1) {
+    if (this.n >= this.max) return;
+    const i = this.n++, j = i * 3, a = this.a;
     a.iP.array[j] = x; a.iP.array[j + 1] = y; a.iP.array[j + 2] = z; a.iS.array[j] = sx; a.iS.array[j + 1] = sy; a.iS.array[j + 2] = sz;
     a.iR.array[j] = rx; a.iR.array[j + 1] = ry; a.iR.array[j + 2] = rz; a.iC.array[j] = c[0]; a.iC.array[j + 1] = c[1]; a.iC.array[j + 2] = c[2]; a.iD.array[i] = d;
+    return i;
+  }
+  // Même ordre et mêmes attributs que rot(iR) dans INST : Rz, Rx, Ry.
+  attache(i, pool, x, y, z, sx, sy, sz, c, d = 1) {
+    if (i === undefined) return;
+    const j = i * 3, p = this.a.iP.array, s = this.a.iS.array, r = this.a.iR.array;
+    const rx = r[j], ry = r[j+1], rz = r[j+2], cx = Math.cos(rx), cy = Math.cos(ry), cz = Math.cos(rz), ax = Math.sin(rx), ay = Math.sin(ry), az = Math.sin(rz);
+    x *= s[j]; y *= s[j+1]; z *= s[j+2];
+    const u = cz*x - az*y, v = az*x + cz*y, w = ax*v + cx*z;
+    return pool.addResolved(p[j]+cy*u+ay*w, p[j+1]+cx*v-ax*z, p[j+2]-ay*u+cy*w,
+      sx*s[j], sy*s[j+1], sz*s[j+2], rx, ry, rz, c, d);
   }
   end() { this.g.instanceCount = this.n; this.m.visible = this.n > 0; for (const k in this.a) this.a[k].needsUpdate = true; }
 }

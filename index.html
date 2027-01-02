@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="fr" data-edition="arcade">
 <head>
 <meta charset="utf-8">
 <title>Dogaan</title>
@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" href="icone.png">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Reggae+One&family=Exo+2:ital,wght@0,500;0,700;1,700;1,900&display=swap">
-<link rel="stylesheet" href="style.css?v=19.22">
+<link rel="stylesheet" href="style.css?v=19.26">
 </head>
 <body data-mode="load" class="manga noir">
 <button type="button" id="gamedaveSplash" aria-label="GAMEDAVE — passer l’écran de lancement"><img src="js/assets/gamedave-splash.svg" alt="" draggable="false"></button>
@@ -29,7 +29,7 @@
   <i id="furyEdge"></i>
   <div class="tl"><b id="score">0</b><span id="tag" hidden></span></div>
   <div id="combo"><div class="cr"><span id="mult">×1</span><b id="pool">0</b></div><i id="comboBar"></i><span id="cnt"></span><div id="fury"></div><span id="furyT"></span></div>
-  <div id="fork"><div id="fkL"><b></b><span></span></div><div id="fkR"><b></b><span></span></div></div>
+  <div id="fork" aria-hidden="true"><div id="fkL"><b></b><span></span></div><div id="fkR"><b></b><span></span></div></div>
   <div class="tc"><b id="time">30.0</b><em id="tPlus"></em><div id="cp"><i></i></div><span id="cpTxt"></span></div>
   <div id="active"></div>
   <img id="shout" src="js/assets/dogaan-title.svg" alt="">
@@ -60,12 +60,12 @@
     <button id="nextc" aria-label="Véhicule suivant"><svg viewBox="0 0 24 24"><path d="m8 3 10 9-10 9"/></svg></button>
   </div>
   <div class="deck">
-    <div class="tabs" role="group" aria-label="Mode de jeu"><button id="story" data-i18n>Histoire</button><button id="arcade">Arcade</button></div>
+    <div class="tabs" role="group" aria-label="Mode de jeu"><button id="story" disabled aria-disabled="true" type="button"><b data-i18n>Histoire · 4,99 €</b><small data-i18n>Bientôt disponible</small></button><button id="arcade">Arcade</button></div>
     <div class="carinfo"><div><h2 id="carName"></h2><p id="carDesc"></p></div><div id="stats"></div></div>
     <button id="play" class="cta" data-i18n>Jouer</button>
     <div class="modes"><button id="daily" class="cta alt day"><b data-i18n>Défi du jour</b><span id="dayTxt"></span></button><button id="rush" class="cta alt day hot"><b data-i18n>Embouteillage</b><span id="rushTxt"></span></button></div>
     <div class="miss"><div class="row"><h3 id="missT">Missions</h3><span id="bank"></span></div><ul id="missions"></ul><div id="ups" class="ups"></div></div>
-    <div class="menuActions"><button id="optionsBtn" class="link" type="button" aria-haspopup="dialog" data-i18n>Options</button><button id="pagesBtn" class="link" data-i18n>Planches</button><button id="defisBtn" class="link" type="button" aria-haspopup="dialog" data-i18n>Défis</button></div>
+    <div class="menuActions"><button id="arcadeUpBtn" class="link" type="button" aria-haspopup="dialog" data-i18n>Améliorations</button><button id="optionsBtn" class="link" type="button" aria-haspopup="dialog" data-i18n>Options</button><button id="pagesBtn" class="link" data-i18n>Planches</button><button id="defisBtn" class="link" type="button" aria-haspopup="dialog" data-i18n>Défis</button><button id="succesBtn" class="link" type="button" aria-haspopup="dialog" data-i18n>Succès</button></div>
   </div>
   <small id="version"></small>
 </section>
@@ -78,7 +78,7 @@
     <p id="ovClock" hidden></p>
     <div id="ovRoute"></div>
     <div id="ovDay" hidden></div>
-    <dl id="ovStats"></dl>
+    <p id="ovSucces" role="status" hidden></p><dl id="ovStats"></dl>
     </div><div class="over-secondary"><ul id="ovMiss"></ul>
     <div class="next"><span id="ovNext"></span><div class="bar"><i id="ovBar"></i></div></div>
     <div id="ovUps" class="ups" hidden></div>
@@ -94,21 +94,28 @@
 <button id="frein" hidden data-i18n>Freiner</button>
 <section id="pages" class="screen veil" aria-label="Planches" hidden><p id="pagesN"></p><div id="plates"></div><button id="pagesOk" class="cta" data-i18n>Retour</button><p class="credit" data-i18n>Voix : VOICEVOX:玄野武宏, VOICEVOX:WhiteCUL</p></section>
 <section id="fin" hidden><p><b id="finKmh">0</b> km/h</p><div><button id="goOn" class="cta" data-i18n>Continuer la route</button><button id="finMenu" class="cta alt">Garage</button></div></section>
-<div id="vig" hidden><img id="vigImg" alt="" draggable="false"><img id="cri" src="js/assets/histoire/dogaan.svg" alt="ドガーン" draggable="false" hidden><p id="vigTxt"></p><div id="vigEnd" hidden><b id="vigNew" data-i18n>Nouvelle planche</b><button id="vigAgain" class="cta" data-i18n>Rejouer</button><button id="vigNext" class="cta alt" data-i18n>Résultats</button></div></div>
+<div id="vig" hidden><img id="vigImg" alt="" draggable="false"><img id="cri"  alt="ドガーン" draggable="false" hidden><p id="vigTxt"></p><div id="vigEnd" hidden><b id="vigNew" data-i18n>Nouvelle planche</b><button id="vigAgain" class="cta" data-i18n>Rejouer</button><button id="vigNext" class="cta alt" data-i18n>Résultats</button></div></div>
 <section id="tuto" role="dialog" aria-modal="true" aria-labelledby="tutoT" aria-describedby="tutoP" hidden><i id="tutoSpot"></i><div class="case"><h2 id="tutoT"></h2><p id="tutoP"></p><button id="tutoOk" class="cta" data-i18n>Compris</button><div id="tutoAsk"><button id="tutoYes" class="cta" data-i18n>Oui</button><button id="tutoNo" class="cta" data-i18n>Non</button></div></div></section>
+<dialog id="arcadeUpPanel" aria-labelledby="arcadeUpTitle">
+  <header class="optionsHeader"><h2 id="arcadeUpTitle" data-i18n>Améliorations</h2><button id="arcadeUpClose" type="button" data-i18n>Retour</button></header>
+  <div class="arcadeUpBalance"><span data-i18n>Éclats disponibles</span><strong id="arcadeUpgradeBank"></strong></div>
+  <p data-i18n>Tes améliorations sont communes à l’Arcade et à l’Histoire. Les défis gardent les mêmes conditions pour tous.</p>
+  <div id="arcadeUps" class="ups"></div>
+</dialog>
 <dialog id="defisPanel" aria-labelledby="defisTitle"><header class="optionsHeader"><h2 id="defisTitle" data-i18n>Défis</h2><button id="defisClose" type="button" data-i18n>Retour</button></header><p data-i18n>Trois étoiles, trois objectifs. Améliore ton record pour gagner des éclats une seule fois.</p><p id="defisEmpty" data-i18n hidden>Les défis apparaissent au fil de tes découvertes. Joue pour les débloquer.</p><div id="defisList"></div></dialog>
+<dialog id="succesPanel" aria-labelledby="succesTitle"><header class="optionsHeader"><div><h2 id="succesTitle" data-i18n>Succès</h2><p id="succesCount"></p></div><button id="succesClose" type="button" data-i18n>Retour</button></header><div id="succesList"></div></dialog>
 <dialog id="optionsPanel" aria-labelledby="optionsTitle">
   <header class="optionsHeader"><h2 id="optionsTitle" data-i18n>Options</h2><button id="optionsClose" type="button" data-i18n>Retour</button></header>
   <div id="optionsGarage" class="options-grid">
     <section class="optionGroup"><h3 data-i18n>Son</h3><button id="musicBtn" type="button" aria-pressed="true"></button><label class="volumeGauge"><span class="volumeSegments" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><output aria-hidden="true">100 %</output><input class="volumeRange" type="range" min="0" max="10" step="1" value="10" data-volume="music" aria-label="Volume de la musique" data-i18n-aria-label></label><button id="sndBtn" type="button" aria-pressed="true"></button><label class="volumeGauge"><span class="volumeSegments" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><output aria-hidden="true">100 %</output><input class="volumeRange" type="range" min="0" max="10" step="1" value="10" data-volume="fx" aria-label="Volume des bruitages" data-i18n-aria-label></label></section>
     <section class="optionGroup"><h3 data-i18n>Graphismes</h3><button id="gfxBtn" type="button"></button><button id="benchBtn" type="button" data-i18n>Benchmark</button><button id="fullBtn" type="button"></button></section>
-    <section class="optionGroup"><h3 data-i18n>Commandes</h3><button id="cmdBtn" type="button"></button><button id="fastTurboBtn" type="button"></button><small data-i18n>Swipe rapide vers le haut, appui long sur Turbo ou touche 3 libre : palier III si réserve 75 %.</small><button id="discoveryHudBtn" type="button"></button><h4 class="hudVisibilityTitle" data-i18n>Affichage du HUD</h4><div class="discoveryButtons" role="group" aria-label="Visibilité des boutons" data-discovery-buttons></div><button id="hudBtn" type="button"></button><button id="keyBtn" type="button" data-i18n>Raccourcis clavier</button><button id="swipeBtn2" type="button" hidden></button><button id="duoBtn2" type="button"></button></section>
+    <section class="optionGroup"><h3 data-i18n>Commandes</h3><button id="cmdBtn" type="button"></button><button id="fastTurboBtn" type="button"></button><small data-i18n>Swipe rapide vers le haut, appui long sur Turbo ou touche 3 libre : palier III si réserve 75 %.</small><button id="discoveryHudBtn" type="button"></button><button id="forkLabelsBtn" type="button" aria-pressed="true"></button><h4 class="hudVisibilityTitle" data-i18n>Affichage du HUD</h4><div class="discoveryButtons" role="group" aria-label="Visibilité des boutons" data-discovery-buttons></div><button id="hudBtn" type="button"></button><button id="keyBtn" type="button" data-i18n>Raccourcis clavier</button><button id="swipeBtn2" type="button" hidden></button><button id="duoBtn2" type="button"></button></section>
     <section class="optionGroup"><h3 data-i18n>Général</h3><div class="languages" role="group" aria-label="Langue"><span data-i18n>Langue</span><button data-lang="fr" lang="fr" aria-label="Français">FR</button><button data-lang="en" lang="en" aria-label="English">EN</button></div><button id="tutoBtn" type="button"></button><div id="optionsLegal"></div></section>
   </div>
   <div id="optionsPause" class="options-grid" hidden>
     <section class="optionGroup"><h3 data-i18n>Son</h3><button id="musicBtn2" type="button" aria-pressed="true"></button><label class="volumeGauge"><span class="volumeSegments" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><output aria-hidden="true">100 %</output><input class="volumeRange" type="range" min="0" max="10" step="1" value="10" data-volume="music" aria-label="Volume de la musique" data-i18n-aria-label></label><button id="sndBtn2" type="button" aria-pressed="true"></button><label class="volumeGauge"><span class="volumeSegments" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span><output aria-hidden="true">100 %</output><input class="volumeRange" type="range" min="0" max="10" step="1" value="10" data-volume="fx" aria-label="Volume des bruitages" data-i18n-aria-label></label></section>
     <section class="optionGroup"><h3 data-i18n>Graphismes</h3><button id="gfxBtn2" type="button"></button><button id="benchBtn2" type="button" data-i18n>Benchmark</button><button id="fullBtn2" type="button"></button></section>
-    <section class="optionGroup"><h3 data-i18n>Commandes</h3><button id="cmdBtn2" type="button"></button><button id="fastTurboBtn2" type="button"></button><small data-i18n>Swipe rapide vers le haut, appui long sur Turbo ou touche 3 libre : palier III si réserve 75 %.</small><button id="discoveryHudBtn2" type="button"></button><h4 class="hudVisibilityTitle" data-i18n>Affichage du HUD</h4><div class="discoveryButtons" role="group" aria-label="Visibilité des boutons" data-discovery-buttons></div><button id="hudBtn2" type="button"></button><button id="keyBtn2" type="button" data-i18n>Raccourcis clavier</button><button id="swipeBtn" type="button" hidden></button><button id="duoBtn" type="button"></button><details class="optionsKeys"><summary data-i18n>Touches actuelles</summary><dl class="keys" id="keySummary"></dl></details></section>
+    <section class="optionGroup"><h3 data-i18n>Commandes</h3><button id="cmdBtn2" type="button"></button><button id="fastTurboBtn2" type="button"></button><small data-i18n>Swipe rapide vers le haut, appui long sur Turbo ou touche 3 libre : palier III si réserve 75 %.</small><button id="discoveryHudBtn2" type="button"></button><button id="forkLabelsBtn2" type="button" aria-pressed="true"></button><h4 class="hudVisibilityTitle" data-i18n>Affichage du HUD</h4><div class="discoveryButtons" role="group" aria-label="Visibilité des boutons" data-discovery-buttons></div><button id="hudBtn2" type="button"></button><button id="keyBtn2" type="button" data-i18n>Raccourcis clavier</button><button id="swipeBtn" type="button" hidden></button><button id="duoBtn" type="button"></button><details class="optionsKeys"><summary data-i18n>Touches actuelles</summary><dl class="keys" id="keySummary"></dl></details></section>
     <section class="optionGroup"><h3 data-i18n>Général</h3><div class="languages" role="group" aria-label="Langue"><span data-i18n>Langue</span><button data-lang="fr" lang="fr" aria-label="Français">FR</button><button data-lang="en" lang="en" aria-label="English">EN</button></div><button id="tutoBtn2" type="button"></button></section>
   </div>
 </dialog>
@@ -135,25 +142,28 @@
 <div id="fail" hidden><h2 data-i18n>Impossible d'afficher la 3D</h2><p data-i18n>Ce navigateur bloque WebGL. Essaie avec Chrome, Safari ou Firefox à jour.</p></div>
 
 <script src="js/benchmark.js"></script>
-<script src="js/version.js?v=19.22"></script>
-<script src="js/i18n.js?v=19.22"></script>
+<script src="js/version.js?v=19.26"></script>
+<script src="js/i18n.js?v=19.26"></script>
 <script src="js/title-screen.js"></script>
 <script src="js/privacy.js"></script>
-<script src="js/trailer.js"></script>
+
 <script src="js/gamedave-splash.js"></script>
 <script src="js/three.min.js"></script>
-<script src="js/engine.js?v=19.22"></script>
+<script src="js/engine.js?v=19.26"></script>
 <script src="js/audio.js"></script>
 <script src="js/double-tap.js"></script>
 <script src="js/clavier.js"></script>
-<script src="js/lettering.js"></script>
+<script src="js/gamepad.js"></script>
+
 <script src="js/histoire.js"></script>
-<script src="js/rembobinage.js?v=19.22"></script>
-<script src="js/tutoriel.js?v=19.22"></script>
+<script src="js/rembobinage.js?v=19.26"></script>
+<script src="js/tutoriel.js?v=19.26"></script>
 <script src="js/turbo.js"></script>
+<script src="js/impulsion-turbo.js"></script>
 <script src="js/recharge-fx.js"></script>
-<script src="js/deux-roues.js?v=19.22"></script>
-<script src="js/defis.js?v=19.22"></script>
-<script src="js/game.js?v=19.22"></script>
+<script src="js/deux-roues.js?v=19.26"></script>
+<script src="js/defis.js?v=19.26"></script>
+<script src="js/succes.js"></script>
+<script src="js/game.js?v=19.26"></script>
 </body>
 </html>

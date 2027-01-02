@@ -54,13 +54,44 @@ const Snd = {
     } catch (e) { console.warn('voix', text, e); }
   },
   slam(d = .7, f = 260) { if (!this.c) return; const q = this.df.frequency, t = this.c.currentTime; q.cancelScheduledValues(t); q.setValueAtTime(f, t); q.exponentialRampToValueAtTime(18000, t + d); },
+  // Choc sourd non musical, séparé du vrai échantillon de turbo III validé.
+  impulsionIII() {
+    const c=this.c, q=this.impulsionF?.frequency;
+    if(!c || !q || c.state!=='running' || !this.fxOn) return;
+    this.coupeImpulsionIII();
+    const t=c.currentTime, duree=.24;
+    q.cancelScheduledValues(t); q.setValueAtTime(22000,t);
+    q.exponentialRampToValueAtTime(620,t+.015);
+    q.exponentialRampToValueAtTime(22000,t+duree);
+    const g=c.createGain(), o=c.createOscillator(), n=c.createBufferSource(), f=c.createBiquadFilter(), ng=c.createGain();
+    g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.24,t+.009); g.gain.exponentialRampToValueAtTime(.0001,t+.20);
+    o.type='triangle'; o.frequency.setValueAtTime(82,t); o.frequency.exponentialRampToValueAtTime(43,t+.13);
+    n.buffer=this.noise; f.type='lowpass'; f.frequency.setValueAtTime(440,t); f.frequency.exponentialRampToValueAtTime(120,t+.16); f.Q.value=.5;
+    ng.gain.value=.29; n.connect(f); f.connect(ng); ng.connect(g); o.connect(g); g.connect(this.fx);
+    const a=this.impulsionAudio={t,fin:t+duree,g,o,n};
+    o.onended=()=>{o.disconnect(); if(this.impulsionAudio===a && c.currentTime>=a.fin) this.impulsionAudio=null;};
+    n.onended=()=>{n.disconnect(); f.disconnect(); ng.disconnect(); g.disconnect(); if(this.impulsionAudio===a) this.impulsionAudio=null;};
+    n.start(t); o.start(t); o.stop(t+.215); n.stop(t+duree);
+  },
+  coupeImpulsionIII() {
+    const a=this.impulsionAudio, c=this.c, q=this.impulsionF?.frequency;
+    if(!a || !c || !q)return;
+    const t=c.currentTime;
+    this.impulsionAudio=null;
+    q.cancelScheduledValues(t); q.setTargetAtTime(22000,t,.015);
+    a.g.gain.cancelScheduledValues(t); a.g.gain.setTargetAtTime(.0001,t,.008);
+    try{a.o.stop(t+.035);a.n.stop(t+.035);}catch{}
+  },
+  impulsionRatio(t) {
+    const a=this.impulsionAudio; return a && t<a.fin ? .82+.18*clamp((t-a.t)/(a.fin-a.t),0,1) : 1;
+  },
   c: null, musicOn: true, fxOn: true, musicVolume: 1, fxVolume: 1, lvl: 0, zone: 0, lead: 0,
   init() {
     if (this.c) { this.c.resume(); return; }
     const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
     const c = this.c = new AC(), g = (v, to) => { const n = c.createGain(); n.gain.value = v; n.connect(to); return n; };
     const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.ratio.value = 5; comp.connect(c.destination);
-    this.out = g(.85, comp); this.musicOut = g(this.musicOn ? this.musicVolume : 0, this.out); this.fxOut = g(this.fxOn ? this.fxVolume : 0, this.out); this.musF = c.createBiquadFilter(); this.musF.type = 'lowpass'; this.musF.frequency.value = 18000; this.musF.connect(this.musicOut);
+    this.out = g(.85, comp); this.impulsionF=c.createBiquadFilter(); this.impulsionF.type='lowpass'; this.impulsionF.frequency.value=22000; this.impulsionF.Q.value=.7; this.impulsionF.connect(this.out); this.musicOut = g(this.musicOn ? this.musicVolume : 0, this.impulsionF); this.fxOut = g(this.fxOn ? this.fxVolume : 0, this.impulsionF); this.musF = c.createBiquadFilter(); this.musF.type = 'lowpass'; this.musF.frequency.value = 18000; this.musF.connect(this.musicOut);
     this.df = c.createBiquadFilter(); this.df.type = 'lowpass'; this.df.frequency.value = 18000; this.df.connect(this.musF); this.mus = g(.62, this.df); this.duck = g(.95, this.df); this.pump = g(1, this.mus); this.fx = g(.8, this.fxOut);
     // réverbération et écho
     const L = c.sampleRate * 1.8, ir = c.createBuffer(2, L, c.sampleRate); for (let k = 0; k < 2; k++) { const d = ir.getChannelData(k); for (let i = 0; i < L; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / L, 2.6); }
@@ -171,7 +202,7 @@ const Snd = {
     const embrayage = this.changement == null ? 1 : .48 + .52 * clamp((t - this.changement) / MOTEUR.reprise, 0, 1);
     const w0 = Math.max(0, Math.min(1, (rpm - MOTEUR.fonduBas) / (MOTEUR.fonduHaut - MOTEUR.fonduBas))), w = w0 * w0 * (3 - 2 * w0);
     const volume = allume ? (.66 + .34 * u) * MOTEUR.volume * embrayage : 0, gains = [Math.cos(w * Math.PI / 2) * .83, Math.cos(w * Math.PI / 2) * .30, Math.sin(w * Math.PI / 2) * .83, Math.sin(w * Math.PI / 2) * .30];
-    for (const [i, m] of this.moteurs.entries()) { m.s.playbackRate.setTargetAtTime(rpm / m.rpm, t, .045); m.g.gain.setTargetAtTime(volume * gains[i], t, .04); }
+    for (const [i, m] of this.moteurs.entries()) { m.s.playbackRate.setTargetAtTime(rpm / m.rpm * this.impulsionRatio(t), t, .045); m.g.gain.setTargetAtTime(volume * gains[i], t, .04); }
     return !this.moto;
   },
   crissement(skid, actif, t) {
@@ -191,7 +222,7 @@ const Snd = {
     return true;
   },
   muteMusic(m, v = this.musicVolume) { this.musicVolume = v; this.musicOn = !m; if (this.c) this.musicOut.gain.setTargetAtTime(m ? 0 : v, this.c.currentTime, .03); },
-  muteEffects(m, v = this.fxVolume) { this.fxVolume = v; this.fxOn = !m; if (this.c) { this.fxOut.gain.setTargetAtTime(m ? 0 : v, this.c.currentTime, .03); if (m) { this.voice(''); this.coupeCrash(); this.coupeInverse(); this.crissement(0, false, this.c.currentTime); this.annuleAlerteChoc(); this.coupeNouvellesVoix(); } } },
+  muteEffects(m, v = this.fxVolume) { this.fxVolume = v; this.fxOn = !m; if (this.c) { this.fxOut.gain.setTargetAtTime(m ? 0 : v, this.c.currentTime, .03); if (m) { this.coupeImpulsionIII(); this.voice(''); this.coupeCrash(); this.coupeInverse(); this.crissement(0, false, this.c.currentTime); this.annuleAlerteChoc(); this.coupeNouvellesVoix(); } } },
   coupeCrash() {
     const a = this.crashVoix, t = this.c?.currentTime; if (a && t < a.fin) { a.g.gain.setTargetAtTime(0, t, .012); try { a.s.stop(t + .05); } catch {} }
     this.crashVoix = null;
@@ -247,7 +278,7 @@ const Snd = {
     const t = this.c.currentTime, k = clamp(v / 110, 0, 1.6), enregistre = this.roulement(v, boost, active, t), pneus = this.crissement(skid, active, t);
     // Le moteur synthétique reste celui de la moto, ou celui de secours tant que les fichiers ne sont pas décodés.
     const gear = (k * 5.2) % 1, f = (this.moto ? 88 + k * 96 + gear * 66 : 34 + k * 54 + gear * 34) + (boost ? 26 : 0);
-    for (const [o, m] of this.eo) o.frequency.setTargetAtTime(f * m, t, .05);
+    for (const [o, m] of this.eo) o.frequency.setTargetAtTime(f * m * this.impulsionRatio(t), t, .05);
     this.ef.frequency.setTargetAtTime(260 + k * 900 + (boost ? 900 : 0), t, .08);
     this.eg.gain.setTargetAtTime(active && !enregistre ? this.moto ? .042 : .07 : 0, t, .1);
     this.wg.gain.setTargetAtTime(active ? .02 + k * k * .06 + (boost ? .07 : 0) : 0, t, .12); this.wf.frequency.setTargetAtTime(500 + k * 1300, t, .1);

@@ -3,16 +3,7 @@
 'use strict';
 // Une phrase au hasard par lancement. Banales au début, elles prennent leur sens une fois la fin connue (#5) :
 // ne jamais y nommer l'accident, le coma ou la mort d'Akari.
-const PHRASES=[
-  'Tu m’entends, Toki ?',
-  'Je t’attends. Prends ton temps.',
-  'Encore une fois ?',
-  'C’est drôle, il est toujours la même heure.',
-  'On y est presque. Comme d’habitude.',
-  'Promis, cette fois je serai à l’heure.',
-  'Quelqu’un a laissé la lumière allumée.',
-  'La mer est belle, d’ici. Tu l’as vue ?'
-];
+const PHRASES=['Défie ton record.'];
 function mountDogaanTitle(doc, translate = text => text) {
   const screen=doc.getElementById('titleScreen'), start=doc.getElementById('titleStart'), sound=doc.getElementById('titleSound'), line=doc.getElementById('titleLine');
   if(!screen||!start||!sound)return;
